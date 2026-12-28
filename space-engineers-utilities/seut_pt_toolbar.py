@@ -143,6 +143,8 @@ class SEUT_PT_Panel(Panel):
                     row.alert = True
                 row.operator('wm.issue_display', icon='INFO')
 
+                col.operator('wm.seut_scale_hkt', icon='MOD_PHYSICS')
+
                 col = split.column()
                 col.prop(data.seut, 'simple_navigation', text="", icon='OUTLINER')
 
@@ -508,7 +510,7 @@ class SEUT_PT_Panel_Import(Panel):
 
         row = layout.row(align=True)
         row.scale_y = 2.0
-        row.operator('scene.import', text="Import FBX (glTF)" if data.seut.use_alt_importer else "Import FBX (Blender)", icon='IMPORT')
+        row.operator('scene.import', icon='IMPORT')
         row.prop(data.seut, 'use_alt_importer', text="", icon='KEY_OPTION')
 
         layout.operator('scene.import_complete', icon='IMPORT')

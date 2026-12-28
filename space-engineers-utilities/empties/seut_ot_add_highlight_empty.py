@@ -86,7 +86,14 @@ class SEUT_OT_AddHighlightEmpty(Operator):
         empty.empty_display_type = 'CUBE'
         empty.empty_display_size = 0.5
 
-        if uses_index:
+        # The game only sets up a forageable if its mesh has exactly this name
+        if 'forageable' in self.detector_type.lower():
+            empty.name = empty_name + str(self.index) if uses_index else empty_name
+            target_object.name = "detector_forageable_section"
+            if target_object.name != "detector_forageable_section":
+                self.report({'WARNING'}, f"Another object already uses that name, so the mesh is called {target_object.name}")
+
+        elif uses_index:
             empty.name = empty_name + str(self.index)
             if target_object.name.find("_section") == -1 and target_object.name.find("subpart") == -1:
                 target_object.name = target_object.name + object_name_addition + str(self.index)

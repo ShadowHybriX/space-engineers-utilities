@@ -1,7 +1,7 @@
 """Rescales the collision inside a Havok 2014 binary tagfile (.hkt) without Havok tools."""
 import struct, math, os
 
-from bpy.types             import Operator, Panel
+from bpy.types             import Operator
 from bpy.props             import StringProperty, FloatVectorProperty
 from bpy_extras.io_utils   import ImportHelper
 
@@ -295,16 +295,3 @@ class SEUT_OT_ScaleHKT(Operator, ImportHelper):
         size = [round(high - low, 3) for low, high in collision_bounds(result)]
         self.report({'INFO'}, f"Saved {target} (collision size {size[0]} x {size[1]} x {size[2]} m)")
         return {'FINISHED'}
-
-
-class SEUT_PT_Panel_ScaleHKT(Panel):
-    """Creates the panel for rescaling HKT files"""
-    bl_idname = "SEUT_PT_Panel_ScaleHKT"
-    bl_label = "Rescale HKT"
-    bl_category = "SEUT"
-    bl_space_type = "VIEW_3D"
-    bl_region_type = "UI"
-    bl_options = {'DEFAULT_CLOSED'}
-
-    def draw(self, context):
-        self.layout.operator('wm.seut_scale_hkt', icon='MOD_PHYSICS')

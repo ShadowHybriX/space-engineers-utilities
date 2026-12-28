@@ -61,6 +61,8 @@ class SEUT_OT_Import(Operator):
 
     def invoke(self, context, event):
 
+        # The alternate importer works on GLB files. FBX stays listed so it can be converted.
+        self.filter_glob = '*.glb;*.fbx' if get_seut_blend_data().seut.use_alt_importer else '*.fbx'
         context.window_manager.fileselect_add(self)
 
         return {'RUNNING_MODAL'}
@@ -228,6 +230,10 @@ def import_fbx(self, context, filepath):
     data = get_seut_blend_data()
     scene = context.scene
     existing_objects = set(scene.objects)
+
+    # A GLB can only be read by the glTF importer, whatever the toggle or scene type says
+    if filepath.lower().endswith('.glb'):
+        return import_gltf(self, context, filepath)
 
     try:
         if scene.seut.sceneType == 'character_animation' or (

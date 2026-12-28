@@ -2,6 +2,8 @@ Relevant Milestone: [SEUT 1.2.2](https://github.com/enenra/space-engineers-utili
 
 # Changelog
 
+* Fixed: The alternate importer toggle now lets Import FBX and Complete Import pick and load GLB files. (Alpha 4)
+* Fixed: Forageable highlight targets are renamed to `detector_forageable_section`. (Alpha 4)
 * Fixed: Import FBX reset the rotation of empties and other child objects (e.g. tilted terminal detectors), and only turned the first root object. (Alpha 4)
 * Fixed: Complete Import put _BS files into the Main collection, failed on _BS_LOD files and could fail when the collision collection was missing. (Alpha 4)
 * Fixed: Alternate importer deleted an existing GLB file, and failed without a clear message when conversion failed. (Alpha 4)
@@ -19,6 +21,7 @@ Relevant Milestone: [SEUT 1.2.2](https://github.com/enenra/space-engineers-utili
 * Added: Edge Only option for highlight empties. (Alpha 4)
 * Added: Auto preset in texture conversion, based on the file name suffix. (Alpha 4)
 * Improved: Text wrapping of long messages and words. (Alpha 4)
+
 * Added: E055 for when both an external collision file is set and collison objects exist in the collision collection. (Alpha 4)
 * Added: W021 for when a material could not be prepared for export. (Alpha 3)
 * Added: Planet Editor - support for Weather Generators, Cloud Layers and Sound Rules. (Alpha 2)

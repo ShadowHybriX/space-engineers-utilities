@@ -21,6 +21,7 @@ from bpy.types                  import Operator
 from .seut_ot_import        import import_fbx, remap_materials
 from ..seut_collections     import *
 from ..seut_errors          import seut_report
+from ..seut_utils           import get_seut_blend_data
 
 
 class SEUT_OT_ImportComplete(Operator):
@@ -62,11 +63,19 @@ class SEUT_OT_ImportComplete(Operator):
         col_counter = 0
         failed_counter = 0
 
-        for f in os.listdir(directory):
+        files = sorted(os.listdir(directory))
+        if get_seut_blend_data().seut.use_alt_importer:
+            # Take the GLB where there is one, otherwise the FBX gets converted
+            glbs = {os.path.splitext(f)[0] for f in files if f.lower().endswith('.glb')}
+            files = [f for f in files if not (f.lower().endswith('.fbx') and os.path.splitext(f)[0] in glbs)]
+        else:
+            files = [f for f in files if not f.lower().endswith('.glb')]
+
+        for f in files:
             if f is None:
                 continue
 
-            if os.path.isdir(os.path.join(directory, f)) or (os.path.splitext(f)[1].lower() not in [".fbx", ".hkt"]):
+            if os.path.isdir(os.path.join(directory, f)) or (os.path.splitext(f)[1].lower() not in [".fbx", ".glb", ".hkt"]):
                 continue
 
             if basename == os.path.splitext(f)[0] or f.startswith(f"{basename}Construction") or f.startswith(f"{basename}_Construction") or f.startswith(f"{basename}_BS") or f.startswith(f"{basename}_LOD"):
@@ -145,6 +154,7 @@ class SEUT_OT_ImportComplete(Operator):
 
     def invoke(self, context, event):
 
+        self.filter_glob = '*.glb;*.fbx' if get_seut_blend_data().seut.use_alt_importer else '*.fbx'
         context.window_manager.fileselect_add(self)
 
         return {'RUNNING_MODAL'}

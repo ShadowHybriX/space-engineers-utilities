@@ -1,4 +1,5 @@
 import bpy
+import math
 import sys
 import os
 
@@ -27,11 +28,11 @@ class SEUT_OT_UpdateSubpartInstances(Operator):
         return {'FINISHED'}
 
 
-def link_subpart_scene(self, origin_scene, empty, target_collection, visited=None):
-    """Link instances of subpart scene objects as children to empty"""
+def link_subpart_scene(self, origin_scene, empty, target_collection):
+    """Adds linked copies of the subpart scene's objects as children of the empty"""
 
     context = bpy.context
-    current_scene = context.scene
+    current_scene = context.window.scene
     subpart_scene = empty.seut.linkedScene
     subpart_collections = get_collections(subpart_scene)
 
@@ -41,8 +42,7 @@ def link_subpart_scene(self, origin_scene, empty, target_collection, visited=Non
     if col_type == 'bs':
         subpart_col = get_cols_by_type(subpart_scene, col_type)[type_index]
     elif col_type == 'lod':
-        ref = target_collection.seut.ref_col.seut
-        ref_col = get_cols_by_type(subpart_scene, ref.col_type)[ref.type_index]
+        ref_col = get_parent_collection(context, empty).seut.ref_col
         subpart_col = get_cols_by_type(subpart_scene, col_type, ref_col)[type_index]
     elif col_type == 'mirroring':
         subpart_col = subpart_collections['main'][0]
@@ -65,40 +65,55 @@ def link_subpart_scene(self, origin_scene, empty, target_collection, visited=Non
             empty['file'] = None
             return
 
-    # A collection instance stays live: edits, nested subparts and animated empties show without copies
-    unlink_subpart_scene(empty)
-    empty.instance_type = 'COLLECTION'
-    empty.instance_collection = subpart_col
+    # Removes the collection instance used by earlier builds
+    empty.instance_type = 'NONE'
+    empty.instance_collection = None
 
-    if empty.instance_collection is None:
-        empty.instance_type = 'NONE'
-        seut_report(self, context, 'ERROR', False, 'E005', subpart_scene.name, current_scene.name)
-        empty.seut.linkedScene = None
-        empty['file'] = None
-        return
+    subpart_scene.view_layers[0].update()
 
-    visited = (visited or set()) | {origin_scene}
-    if subpart_scene in visited:
-        return
-    for nested in list(subpart_col.objects):
-        if is_unlinked_subpart_empty(nested):
-            link_subpart_scene(self, subpart_scene, nested, nested.users_collection[0], visited)
+    for source in list(subpart_col.objects):
+        if source.seut.linked:
+            continue
+
+        # The copy shares its data with the source, so nothing gets applied or baked
+        instance = source.copy()
+        instance.name = source.name + " (L)"
+        instance.seut.linked = True
+        target_collection.objects.link(instance)
+
+        instance.parent = empty
+        # Cancels the empty's scale, which the source objects already carry themselves
+        instance.matrix_parent_inverse = Matrix.Diagonal((*(1 / v if v else 1 for v in empty.scale), 1))
+        instance.matrix_basis = get_import_turn_correction(source) @ source.matrix_world
+        instance.hide_viewport = False
+        lock_object(instance)
+
+        if instance.type == 'EMPTY' and instance.seut.linkedScene is not None and origin_scene.seut.linkSubpartInstances:
+            link_subpart_scene(self, origin_scene, instance, target_collection)
 
 
-def is_unlinked_subpart_empty(obj) -> bool:
-    return (obj is not None and obj.type == 'EMPTY' and not obj.seut.linked and 'file' in obj
-            and obj.instance_collection is None and obj.seut.linkedScene is not None
-            and obj.seut.linkedScene.name in bpy.data.scenes)
+def get_import_turn_correction(obj):
+    """Returns a matrix that undoes the 180 degree turn of an FBX which was imported as a main model"""
+
+    while obj.parent is not None:
+        obj = obj.parent
+
+    turned = (
+        obj.type == 'MESH'
+        and abs(abs(obj.rotation_euler.z) - math.pi) < 0.001
+        and abs(obj.scale.x - 0.01) < 0.0001
+    )
+
+    return Matrix.Rotation(math.pi, 4, 'Z') if turned else Matrix.Identity(4)
 
 
 def unlink_subpart_scene(empty):
-    """Unlinks all subpart instances from an empty"""
+    """Removes all subpart copies from an empty"""
 
-    if empty.instance_type == 'COLLECTION':
-        empty.instance_type = 'NONE'
-        empty.instance_collection = None
+    empty.instance_type = 'NONE'
+    empty.instance_collection = None
 
-    for obj in empty.children:
+    for obj in list(empty.children):
         if obj.seut.linked:
             unlink_objects_in_hierarchy(obj)
 
@@ -106,7 +121,7 @@ def unlink_subpart_scene(empty):
 def unlink_objects_in_hierarchy(obj):
     """Unlinks all objects in hierarchy of an object"""
 
-    for child in obj.children:
+    for child in list(obj.children):
         unlink_objects_in_hierarchy(child)
 
     bpy.data.objects.remove(obj, do_unlink=True)

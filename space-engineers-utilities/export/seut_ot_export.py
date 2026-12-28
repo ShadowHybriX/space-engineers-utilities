@@ -564,7 +564,7 @@ def export_sbc(self, context):
 
     # Mountpoints
     if collections['mountpoints'] != None:
-        scene.seut.mountpointToggle == 'off'
+        scene.seut.mountpointToggle = 'off'
 
     if len(scene.seut.mountpointAreas) > 0:
 
@@ -711,7 +711,7 @@ def export_sbc(self, context):
 
     # Mirroring
     if collections['mirroring'] != None:
-        scene.seut.mirroringToggle == 'off'
+        scene.seut.mirroringToggle = 'off'
 
     if scene.seut.mirroring_X != 'None':
         lines_entry = update_add_optional_subelement(def_definition, 'MirroringX', scene.seut.mirroring_X, update_sbc, lines_entry)
@@ -798,8 +798,8 @@ def export_sbc(self, context):
             except:
                 target_file = target_file + "_1.sbc"
 
-    exported_xml = open(target_file, "w")
-    exported_xml.write(xml_formatted)
+    with open(target_file, "w") as exported_xml:
+        exported_xml.write(xml_formatted)
 
     if not update_sbc:
         seut_report(self, context, 'INFO', False, 'I004', target_file)

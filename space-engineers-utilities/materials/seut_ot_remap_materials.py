@@ -90,12 +90,12 @@ def remap_materials(self, context, all_objects = False):
             if slot.material is not None and slot.material.library is None and slot.material.asset_data is None:
                 if slot.material.name == "SEUT Material":
                     continue
-                if slot.material.asset_data is not None and re.search("\.[0-9]{3}", slot.material.name[-4:]) == None:
+                if slot.material.asset_data is not None and re.search(r"\.[0-9]{3}", slot.material.name[-4:]) == None:
                     continue
                 old_material = slot.material
                 new_material = None
 
-                if re.search("\.[0-9]{3}", old_material.name) != None and old_material.name[:-4] in bpy.data.materials:
+                if re.search(r"\.[0-9]{3}", old_material.name) != None and old_material.name[:-4] in bpy.data.materials:
                     new_material = old_material.name[:-4]
                 else:
                     new_material = old_material.name

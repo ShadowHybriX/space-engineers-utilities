@@ -2,6 +2,23 @@ Relevant Milestone: [SEUT 1.2.2](https://github.com/enenra/space-engineers-utili
 
 # Changelog
 
+* Fixed: Import FBX reset the rotation of empties and other child objects (e.g. tilted terminal detectors), and only turned the first root object. (Alpha 4)
+* Fixed: Complete Import put _BS files into the Main collection, failed on _BS_LOD files and could fail when the collision collection was missing. (Alpha 4)
+* Fixed: Alternate importer deleted an existing GLB file, and failed without a clear message when conversion failed. (Alpha 4)
+* Fixed: Updating a block in an SBC file with several sections could overwrite content after the block. (Alpha 4)
+* Fixed: SBC indentation when several elements are on one line. (Alpha 4)
+* Fixed: Converting a whole folder of textures always reported failure. (Alpha 4)
+* Fixed: QuickTools error on objects with an empty material slot. (Alpha 4)
+* Fixed: Export did not switch off Mountpoint and Mirroring modes. (Alpha 4)
+* Fixed: Error when linking a material from an empty Materials folder. (Alpha 4)
+* Fixed: Unclosed SBC file after export and invalid escape sequences. (Alpha 4)
+* Changed: Subparts are displayed as live collection instances, including nested subparts (from Math0424's fork). (Alpha 4)
+* Changed: The import button now names the active importer: Blender FBX or glTF. (Alpha 4)
+* Changed: Files imported into a Subpart scene are no longer turned by 180 degrees. (Alpha 4)
+* Added: Rescale HKT tool for box and convex hull collision. (Alpha 4)
+* Added: Edge Only option for highlight empties. (Alpha 4)
+* Added: Auto preset in texture conversion, based on the file name suffix. (Alpha 4)
+* Improved: Text wrapping of long messages and words. (Alpha 4)
 * Added: E055 for when both an external collision file is set and collison objects exist in the collision collection. (Alpha 4)
 * Added: W021 for when a material could not be prepared for export. (Alpha 3)
 * Added: Planet Editor - support for Weather Generators, Cloud Layers and Sound Rules. (Alpha 2)

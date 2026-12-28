@@ -367,7 +367,7 @@ def link_material(name: str, source: str = None, link: bool = True) -> bpy.types
                 blends.append(file)
 
         if blends == []:
-            seut_report(self, context, 'ERROR', True, 'E021', materials_path)
+            seut_report(None, bpy.context, 'ERROR', True, 'E021', materials_path)
             return
 
         for file in blends:
@@ -414,7 +414,7 @@ def link_node_tree(name: str, source: str = None, link: bool = True) -> bpy.type
                 blends.append(file)
 
         if blends == []:
-            seut_report(self, context, 'ERROR', True, 'E021', nt_path)
+            seut_report(None, bpy.context, 'ERROR', True, 'E021', nt_path)
             return
 
         for file in blends:

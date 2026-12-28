@@ -255,7 +255,7 @@ def check_repo_update(repo: object):
 
             is_dev = -1
             if dev_ver.match("v" + latest_version_name):
-                is_dev = int(re.search("(\d+)(?!.*\d)", latest_version_name)[0])
+                is_dev = int(re.search(r"(\d+)(?!.*\d)", latest_version_name)[0])
                 dev_tag = latest_version_name[latest_version_name.find("-") + 1:]
                 dev_tag = dev_tag[:dev_tag.find(".")]
 

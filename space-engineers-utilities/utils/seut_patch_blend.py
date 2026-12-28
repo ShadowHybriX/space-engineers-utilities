@@ -99,8 +99,8 @@ def patch_collections_v0995():
             if col.seut.version >= 1:
                 continue
 
-            raw_type = re.match("^\w+", col.name).group(0)
-            temp_type = re.match(".+?(?=[0-99])", raw_type)
+            raw_type = re.match(r"^\w+", col.name).group(0)
+            temp_type = re.match(r".+?(?=[0-99])", raw_type)
 
             if temp_type is None:
                 temp_type = str(raw_type.lower())

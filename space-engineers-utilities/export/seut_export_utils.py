@@ -293,7 +293,7 @@ def export_fbx(self, context, collection, path_override = None) -> str:
 
             # Remove numbers
             # To ensure they work ingame (where duplicate names are no issue) this will remove the ".001" etc. from the name (and cause another empty to get this numbering)
-            if re.search("\.[0-9]{3}", empty.name[-4:]) != None and not empty.seut.linked:
+            if re.search(r"\.[0-9]{3}", empty.name[-4:]) != None and not empty.seut.linked:
                 if empty.name[:-4] in bpy.data.objects:
                     temp_obj = bpy.data.objects[empty.name[:-4]]
                     temp_obj.name = f"{empty.name} TEMP"
@@ -630,7 +630,7 @@ def export_collection(self, context, collection):
             if obj.users < 1:
                 bpy.data.objects.remove(obj)
 
-            elif re.search("\.[0-9]{3}", obj.name[-4:]) != None and obj.name[:-4] not in bpy.data.objects:
+            elif re.search(r"\.[0-9]{3}", obj.name[-4:]) != None and obj.name[:-4] not in bpy.data.objects:
                 obj.name = obj.name[:-4]
 
         bpy.data.scenes.remove(temp_scn)

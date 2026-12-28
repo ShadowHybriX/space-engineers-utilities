@@ -168,6 +168,17 @@ def update_material_variant(self, context):
         link_material(self, context, base_material_name + self.material_variant)
 
 
+def get_highlight_edge_only(self):
+    return self.id_data.get('highlighttype') == 'edge'
+
+
+def set_highlight_edge_only(self, value):
+    if value:
+        self.id_data['highlighttype'] = 'edge'
+    elif 'highlighttype' in self.id_data:
+        del self.id_data['highlighttype']
+
+
 class SEUT_Object(PropertyGroup):
     """Holder for the various object properties"""
     
@@ -183,6 +194,12 @@ class SEUT_Object(PropertyGroup):
         name='Linked Object',
         description="This object is an instance of a subpart's object, linked into the scene",
         default=False
+    )
+    highlight_edge_only: BoolProperty(
+        name='Edge Only',
+        description="Only draw the edge of the highlight instead of the pulsing surface",
+        get=get_highlight_edge_only,
+        set=set_highlight_edge_only
     )
     highlight_objects: CollectionProperty(
         type = SEUT_EmptyHighlights

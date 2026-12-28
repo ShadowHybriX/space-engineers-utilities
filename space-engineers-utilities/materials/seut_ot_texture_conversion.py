@@ -19,8 +19,15 @@ presets = {
     "tif": [None, None, '-ft', 'TIF', '-y', '-o', None],
     "tga": [None, None, '-ft', 'TGA', '-y', '-o', None],
     "png": [None, None, '-ft', 'PNG', '-y', '-o', None],
-    "custom": [None, None, '-y', '-o', None]
+    "custom": [None, None, '-y', '-o', None],
+    "auto": [None, None, '-ft', 'DDS', '-y', '-o', None]
 }
+
+
+def get_auto_preset(path: str):
+    """Returns the conversion preset matching the file name suffix, or None"""
+    name = os.path.splitext(os.path.basename(path))[0].lower()
+    return next((preset for preset in ('alphamask', 'add', 'cm', 'ng') if name.endswith('_' + preset)), None)
 
 
 class SEUT_OT_ConvertTextures(Operator):
@@ -84,16 +91,9 @@ class SEUT_OT_ConvertTextures(Operator):
                 seut_report(self, context, 'ERROR', True, 'E046', "texture conversion", result[1])
                 return {'CANCELLED'}
         else:
-            results = mass_convert_textures(self, context, [get_abs_path(data.seut.texconv_input_dir)], output_path, data.seut.texconv_preset, settings)
-            converted = 0
-            for r in results:
-                if r[0] == 0:
-                    converted += 1
-
-            if converted == 0:
-                return {'CANCELLED'}
-            else:
-                seut_report(self, context, 'INFO', True, 'I009', converted, "")
+            results = mass_convert_textures(self, context, [get_abs_path(data.seut.texconv_input_dir)], output_path, data.seut.texconv_preset, settings, can_report=True)
+            # mass_convert_textures returns an operator status and counts successes itself
+            return results
 
         return {'FINISHED'}
 
@@ -184,6 +184,10 @@ def mass_convert_textures(self, context, dirs: list, target_dir: str, preset: st
                 else:
                     target = os.path.join(os.path.dirname(target_dir), create_relative_path(tex_dir, 'Textures'), os.path.splitext(file)[0] + '.' + output_type.lower())
 
+                if preset == 'auto' and get_auto_preset(source) is None:
+                    print(f"SKIPPED - no _cm, _add, _ng or _alphamask suffix: {source}")
+                    continue
+
                 if not os.path.exists(target) or os.path.getmtime(source) > os.path.getmtime(target):
                     files_to_convert.append([os.path.join(tex_dir, file), target])
 
@@ -235,6 +239,9 @@ def convert_texture(path_in: str, path_out: str, preset: str, settings=[]):
     path_in = get_abs_path(path_in)
     path_out = get_abs_path(path_out)
 
+    if preset == 'auto' and get_auto_preset(path_in) is None:
+        return [1, "File name needs a _cm, _add, _ng or _alphamask suffix.", []]
+
     if preset in presets:
         args = get_conversion_args(preset, path_in, path_out, settings)
 
@@ -247,6 +254,9 @@ def convert_texture(path_in: str, path_out: str, preset: str, settings=[]):
 
 
 def get_conversion_args(preset: str, path_in: str, path_out: str, settings=[]) -> list:
+
+    if preset == 'auto':
+        preset = get_auto_preset(path_in)
 
     args = list(presets[preset])
     args[0] = os.path.join(get_tool_dir(), 'texconv.exe')

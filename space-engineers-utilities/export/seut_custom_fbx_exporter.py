@@ -36,6 +36,7 @@ def fbx_template_def_model(scene, settings, override_defaults=None, nbr_users=0)
         # HARAG: SE properties
         (b"file", ("", "p_string", False)),
         (b"highlight", ("", "p_string", False)),
+        (b"highlighttype", ("", "p_string", False)),
 
         # HARAG: Havok properties last to avoid including unrelated properties in the conversion to .hkt
         (b"hkTypeRigidBody", ("", "p_string", False)),

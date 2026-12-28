@@ -213,6 +213,7 @@ class SEUT_PT_EmptyLink(Panel):
             link.page = 'Interaction_Highlights'
 
             layout.operator("object.highlight_object_add", text="Add")
+            layout.prop(empty.seut, 'highlight_edge_only')
 
             if len(empty.seut.highlight_objects) > 0:
                 box = layout.box()

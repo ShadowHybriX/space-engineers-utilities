@@ -16,7 +16,7 @@ bl_info = {
     "description": "This addon offers various utilities to make creating assets for Space Engineers easier.",
     "author": "enenra, Stollie",
     "version": (1, 2, 2),
-    "dev_version": 4,
+    "dev_version": 5,
     "dev_tag": "alpha",
     "blender": (5, 0, 0),
     "location": "View3D > Tools",
@@ -170,6 +170,8 @@ from .seut_utils                        import SEUT_OT_UpdateSubpartInstances, g
 from .seut_errors                       import init_logging
 
 
+from .utils.seut_hkt_scale                  import SEUT_OT_ScaleHKT, SEUT_PT_Panel_ScaleHKT
+
 classes = (
     SEUT_AddonPreferences,
     SEUT_OT_SetDevPaths,
@@ -302,6 +304,8 @@ classes = (
     SEUT_IssueProperty,
     SEUT_Text,
     SEUT_OT_UpdateSubpartInstances,
+    SEUT_OT_ScaleHKT,
+    SEUT_PT_Panel_ScaleHKT
 )
 
 

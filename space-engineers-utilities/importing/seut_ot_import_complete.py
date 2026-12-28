@@ -66,7 +66,7 @@ class SEUT_OT_ImportComplete(Operator):
             if f is None:
                 continue
 
-            if os.path.isdir(f) or (os.path.splitext(f)[1].lower() not in [".fbx", ".hkt"]):
+            if os.path.isdir(os.path.join(directory, f)) or (os.path.splitext(f)[1].lower() not in [".fbx", ".hkt"]):
                 continue
 
             if basename == os.path.splitext(f)[0] or f.startswith(f"{basename}Construction") or f.startswith(f"{basename}_Construction") or f.startswith(f"{basename}_BS") or f.startswith(f"{basename}_LOD"):
@@ -108,7 +108,7 @@ class SEUT_OT_ImportComplete(Operator):
                     col = create_seut_collection(scene, col_type, type_index, ref_col)
 
             elif col_type == 'hkt':
-                if 'main' in collections and collections['hkt'] is not None:
+                if collections.get('hkt'):
                     col = collections['hkt'][0]
                 else:
                     col = create_seut_collection(scene, 'hkt', None, ref_col)
@@ -123,7 +123,7 @@ class SEUT_OT_ImportComplete(Operator):
             context.view_layer.active_layer_collection = scene.view_layers['SEUT'].layer_collection.children['SEUT' + tag].children[col.name]
 
             if col_type == 'hkt':
-                collections['hkt'][0].seut.hkt_file = os.path.join(directory, f)
+                col.seut.hkt_file = os.path.join(directory, f)
                 result = {'FINISHED'}
             else:
                 result = import_fbx(self, context, os.path.join(directory, f))
@@ -206,13 +206,15 @@ def determine_fbx_type(filename: str):
             fbx_type['ref_col_type'] = 'bs'
             fbx_type['ref_col_type_index'] = 1
 
-    if "_BS" in filename:
+    # "_BS_LOD" has no number after "_BS" and is handled above
+    match = re.search("(?<=_BS)[0-9]{1,}", filename)
+    if match is not None:
         if fbx_type['col_type'] is not None:
             fbx_type['ref_col_type'] = 'bs'
-            fbx_type['ref_col_type_index'] = int(re.search("(?<=_BS)[0-9]{1,}", filename)[0])
-        elif fbx_type['ref_col_type'] is not None:
+            fbx_type['ref_col_type_index'] = int(match[0])
+        else:
             fbx_type['col_type'] = 'bs'
-            fbx_type['type_index'] = int(re.search("(?<=_BS)[0-9]{1,}", filename)[0])
+            fbx_type['type_index'] = int(match[0])
 
     # Main
     if fbx_type['col_type'] is None:

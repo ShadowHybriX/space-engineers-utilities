@@ -66,6 +66,28 @@ class SEUT_OT_Import(Operator):
         return {'RUNNING_MODAL'}
 
 
+def orient_roots(context, roots):
+    """Turns imported root objects by 180 degrees around Z without touching the rotation of anything else"""
+
+    context.view_layer.update()
+    for obj in list(context.selected_objects):
+        obj.select_set(False)
+
+    turn = mu.Matrix.Rotation(to_radians(180), 4, 'Z')
+    for obj in roots:
+        context.view_layer.objects.active = obj
+        obj.select_set(True)
+        # Empties can't store an applied rotation and shared data can't be applied to
+        if obj.type == 'EMPTY' or (obj.data is not None and obj.data.users > 1):
+            obj.matrix_basis = turn @ obj.matrix_basis
+        else:
+            bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+            obj.rotation_euler.z = to_radians(180)
+            obj.location.x *= -1
+            obj.location.y *= -1
+        obj.select_set(False)
+
+
 def import_gltf(self, context, filepath):
     scene = context.scene
     preferences = get_preferences()
@@ -73,6 +95,7 @@ def import_gltf(self, context, filepath):
     existing_objects = set(scene.objects)
     glb_path = os.path.splitext(filepath)[0] + '.glb'
 
+    created_glb = False
     if not os.path.exists(glb_path) or os.path.getmtime(filepath) > os.path.getmtime(glb_path):
         if os.path.exists(glb_path):
             os.remove(glb_path)
@@ -80,10 +103,11 @@ def import_gltf(self, context, filepath):
         args = [os.path.join(get_tool_dir(), 'FBX2glTF-windows-x64.exe'), '-b', '--user-properties', '-i', filepath, '-o', glb_path]
 
         result = call_tool(args)
-        if result[1] is not None:
-            result[1] = result[1].decode("utf-8", "ignore")
-        else:
-            result[1] = "None"
+        if result is None or result[0] != 0 or not os.path.exists(glb_path):
+            output = result[1].decode("utf-8", "ignore") if result is not None and result[1] is not None else "No output"
+            seut_report(self, context, 'ERROR', True, 'E046', "glTF conversion", output)
+            return {'CANCELLED'}
+        created_glb = True
 
     bpy.ops.import_scene.gltf(filepath=glb_path)
 
@@ -96,7 +120,7 @@ def import_gltf(self, context, filepath):
                 imported_objects.remove(new)
 
     root = None
-    for obj in imported_objects:
+    for obj in list(imported_objects):
         if obj.parent is None and obj.type == 'EMPTY' and obj.name.startswith("RootNode"):
             if obj.children is None or len(obj.children) < 1:
                 bpy.data.objects.remove(obj)
@@ -106,6 +130,12 @@ def import_gltf(self, context, filepath):
             imported_objects.remove(obj)
             bpy.data.objects.remove(obj)
             break
+
+    if root is None:
+        root = next((obj for obj in imported_objects if obj.parent is None), None)
+    if root is None:
+        seut_report(self, context, 'ERROR', True, 'E001')
+        return {'CANCELLED'}
 
     root.rotation_mode = 'XYZ'
 
@@ -176,20 +206,15 @@ def import_gltf(self, context, filepath):
                                 new = obj.seut.highlight_objects.add()
                                 new.obj = bpy.data.objects[entry]
 
-    for obj in imported_objects:
-        if obj.parent is None:
-            context.view_layer.objects.active = obj
-            obj.select_set(True)
-            bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
-            if scene.seut.sceneType == 'mainScene':
-                obj.rotation_euler[2] += to_radians(180)
-            break
+    if scene.seut.sceneType != 'subpart':
+        orient_roots(context, [obj for obj in imported_objects if obj.parent is None])
 
     xml_path = f'{os.path.splitext(filepath)[0]}.xml'
     if os.path.exists(xml_path):
         import_materials(self, context, xml_path)
 
-    if not preferences.keep_glb:
+    # Never delete a GLB that was already there before the import
+    if created_glb and not preferences.keep_glb:
         os.remove(glb_path)
 
     seut_report(self, context, 'INFO', True, 'I014', filepath)
@@ -205,8 +230,8 @@ def import_fbx(self, context, filepath):
     existing_objects = set(scene.objects)
 
     try:
-        if scene.seut.sceneType == ['character_animation'] or (
-            scene.seut.sceneType != ['character'] and
+        if scene.seut.sceneType == 'character_animation' or (
+            scene.seut.sceneType != 'character' and
             create_relative_path(filepath, 'Characters') != False and
             create_relative_path(filepath, 'Animations') != False
             ):
@@ -234,8 +259,8 @@ def import_fbx(self, context, filepath):
                 secondary_bone_axis='Y'
                 )
 
-        elif scene.seut.sceneType == ['character'] or (
-            scene.seut.sceneType != ['character_animation'] and
+        elif scene.seut.sceneType == 'character' or (
+            scene.seut.sceneType != 'character_animation' and
             create_relative_path(filepath, 'Characters') != False and
             create_relative_path(filepath, 'Animations') == False
             ):
@@ -268,30 +293,16 @@ def import_fbx(self, context, filepath):
                 return import_gltf(self, context, filepath)
             else:
                 bpy.ops.wm.fbx_import(filepath=filepath)
-                new_objects = set(scene.objects)
-                imported_objects = new_objects.copy()
+                new_objects = [obj for obj in scene.objects if obj not in existing_objects]
 
                 # Sanity check to catch import failure
-                if imported_objects is None:
+                if not new_objects:
                     seut_report(self, context, 'ERROR', True, 'E001')
                     return {'CANCELLED'}
 
-                for new in new_objects:
-                    if new.parent is not None:
-                        imported_objects.remove(new)
-                        continue
-                    for existing in existing_objects:
-                        if new == existing:
-                            imported_objects.remove(new)
-
-                for obj in imported_objects:
-                    context.view_layer.objects.active = obj
-                    obj.select_set(True)
-                    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
-                    obj.rotation_euler.z = to_radians(180)
-                    obj.location.x = obj.location.x * -1
-                    obj.location.y = obj.location.y * -1
-                    break
+                # Subpart files are exported facing the other way, so they must not be turned
+                if scene.seut.sceneType != 'subpart':
+                    orient_roots(context, [obj for obj in new_objects if obj.parent is None])
 
     except RuntimeError as error:
         seut_report(self, context, 'ERROR', True, 'E036', str(error))
@@ -306,7 +317,7 @@ def import_fbx(self, context, filepath):
                 imported_objects.remove(new)
 
     # Sanity check to catch import failure
-    if imported_objects is None:
+    if not imported_objects:
         seut_report(self, context, 'ERROR', True, 'E001')
         return {'CANCELLED'}
 

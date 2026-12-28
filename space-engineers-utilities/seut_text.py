@@ -31,7 +31,7 @@ def update_simple_navigation(self, context):
 
 def update_texconv_preset(self, context):
 
-    if self.texconv_preset != 'custom':
+    if self.texconv_preset not in ['custom', 'auto']:
         presets = {
             'icon': {'o': 'dds', 'f': 'BC7_UNORM_SRGB', 'pmalpha': True, 'sepalpha': False, 'pdd': False},
             'cm': {'o': 'dds', 'f': 'BC7_UNORM_SRGB', 'pmalpha': False, 'sepalpha': True, 'pdd': False},
@@ -252,6 +252,7 @@ class SEUT_Text(PropertyGroup):
             ('alphamask', 'Alphamask', ''),
             ('tif', 'TIF', ''),
             ('tga', 'TGA', ''),
+            ('auto', 'Auto (by file suffix)', 'Picks the settings from the _cm, _add, _ng or _alphamask suffix of each file'),
             ('custom', 'Custom', '')
             ),
         default='custom',

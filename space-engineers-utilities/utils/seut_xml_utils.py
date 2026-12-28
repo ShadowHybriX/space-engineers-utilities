@@ -1,5 +1,6 @@
 import bpy
 import os
+import re
 
 import xml.etree.ElementTree as ET
 import xml.dom.minidom
@@ -33,7 +34,7 @@ def get_relevant_sbc(path_in: str, sbc_type: str, container_name: str, subtype_i
                             + entries[start:].find(f'</{container_name}>')
                             + len(f'</{container_name}>')
                         )
-                        return [os.path.join(path, name), lines, entries_start + start, entries_end + end]
+                        return [os.path.join(path, name), lines, entries_start + start, entries_start + end]
 
     if last_sbc != []:
         return [last_sbc[0], last_sbc[1], None, None]
@@ -188,43 +189,32 @@ def convert_back_xml(element, name: str, lines_entry: str, definition_type: str 
 
 
 def format_entry(lines: str, depth: int = 0) -> str:
-    """Formats a given xml entry to a specified depth."""
+    """Re-indents an xml entry. Several elements on one line stay on one line."""
 
-    indent = "\t"
-    lines_arr = lines.splitlines()
-    entry = ""
+    result = []
+    in_comment = False
 
-    for line in lines_arr:
+    for line in lines.splitlines():
+        line = line.strip()
+        if line == "":
+            continue
 
-        remove = False
-        line = indent * depth + line.strip()
+        # Tags inside comments must not affect the indentation
+        code = line
+        if in_comment:
+            code = code.split('-->', 1)[1] if '-->' in code else ''
+            in_comment = '-->' not in line
+        code = re.sub(r'<!--.*?-->', '', code)
+        if '<!--' in code:
+            code = code.split('<!--', 1)[0]
+            in_comment = True
 
-        start = line.find('<')
-        end = line.rfind('>')
+        closing = len(re.findall(r'</', code))
+        opening = len(re.findall(r'<(?![/?!])', code)) - len(re.findall(r'/>', code))
 
-        if line.count('<') <= 0 and line.count('>') <= 0:
-            if line.strip() == "":
-                remove = True
-        elif line[start:start+4] == '<!--' and line[end-2:end+1] == '-->':
-            pass
-        elif line[end-1:end+1] == '/>':
-            pass
-        elif line.find('<!--') != -1 and line.find('/>') != -1:
-            pass
-        elif line[start:start+2] == '<?' and line[end-1:end+1] == '?>':
-            pass
-        elif line.count('<') >= 2 and line.count('>') >= 2 and line.count('</') == 1:
-            pass
-        elif line[start:start+2] == '</':
-            depth -= 1
-            line = line[1:]
-        else:
-            depth += 1
+        # A line that starts by closing elements is indented at the level it closes to
+        leading = len(re.match(r'(?:</[^>]*>\s*)*', line).group(0).split('</')) - 1
+        result.append("\t" * max(depth - leading, 0) + line)
+        depth += opening - closing
 
-        if line.strip() != lines_arr[-1].strip():
-            line = line + "\n"
-
-        if not remove:
-            entry += line
-
-    return entry
+    return "\n".join(result)

@@ -38,6 +38,9 @@ class SEUT_OT_QuickTools_BS_ApplyConstruction(Operator):
         for obj in context.selected_objects:
             for slot in obj.material_slots:
 
+                if slot.material is None:
+                    continue
+
                 if slot.material.name.endswith("_Colorable"):
                     name = f"{slot.material.name[:-len('_Colorable')]}_Chrome"
                     if name in bpy.data.materials:

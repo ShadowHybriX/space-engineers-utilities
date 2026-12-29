@@ -11,6 +11,7 @@ from bpy.props  import (EnumProperty,
                         BoolProperty,
                         PointerProperty)
 
+from .quicktools.seut_quicktools_collision  import update_hkt_size
 from .seut_errors                       import seut_report
 from .materials.seut_ot_create_material import create_material
 
@@ -290,6 +291,15 @@ class SEUT_Collection(PropertyGroup):
         update = update_lod_distance
     )
 
+    hkt_size: FloatVectorProperty(
+        name="Collision Size (m)",
+        description="Size of the external collision file along X, Y and Z (up)",
+        size=3,
+        default=(0.0, 0.0, 0.0),
+        min=0.0,
+        precision=3,
+        update=update_hkt_size
+    )
     hkt_file: StringProperty(
         name = "Ext. File",
         description = "External HKT file to be used as the collision instead of any objects defined in this collision collection",

@@ -170,9 +170,12 @@ from .seut_utils                        import SEUT_OT_UpdateSubpartInstances, g
 from .seut_errors                       import init_logging
 
 
-from .quicktools.seut_quicktools_scale         import (SEUT_OT_QuickTools_HKT_Rescale,
-                                                    SEUT_OT_QuickTools_SmartScale,
-                                                    SEUT_OT_QuickTools_ApplyScale)
+from .quicktools.seut_quicktools_collision     import (SEUT_OT_QuickTools_HKT_Show,
+                                                    SEUT_OT_QuickTools_HKT_Hide,
+                                                    SEUT_OT_QuickTools_HKT_Rescale)
+from .quicktools.seut_quicktools_scale         import (SEUT_OT_QuickTools_SmartScale,
+                                                    SEUT_OT_QuickTools_ApplyScale,
+                                                    SEUT_OT_QuickTools_MatchStages)
 
 classes = (
     SEUT_AddonPreferences,
@@ -306,7 +309,10 @@ classes = (
     SEUT_IssueProperty,
     SEUT_Text,
     SEUT_OT_UpdateSubpartInstances,
+    SEUT_OT_QuickTools_HKT_Show,
+    SEUT_OT_QuickTools_HKT_Hide,
     SEUT_OT_QuickTools_HKT_Rescale,
+    SEUT_OT_QuickTools_MatchStages,
     SEUT_OT_QuickTools_SmartScale,
     SEUT_OT_QuickTools_ApplyScale,
 )

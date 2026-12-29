@@ -214,6 +214,7 @@ class SEUT_PT_Panel_Collections(Panel):
             row.scale_y = 1.5
             row.operator('scene.create_collection')
             layout.operator('scene.recreate_collections', icon='OUTLINER')
+            layout.operator('quicktools.match_stages', icon='CON_TRANSLIKE')
 
 
 class SEUT_PT_Panel_BoundingBox(Panel):

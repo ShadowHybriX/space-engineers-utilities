@@ -14,7 +14,7 @@ from .seut_errors                   import check_collection, get_abs_path, seut_
 class SEUT_OT_UpdateSubpartInstances(Operator):
     """Updates the subpart instances in the scene"""
     bl_idname = "scene.update_subpart_instances"
-    bl_label = "Fix & Show Subparts"
+    bl_label = "Update Subparts"
     bl_options = {'REGISTER', 'UNDO'}
 
 
@@ -25,7 +25,7 @@ class SEUT_OT_UpdateSubpartInstances(Operator):
         if not scene.seut.linkSubpartInstances:
             scene.seut.linkSubpartInstances = True
 
-        count, missing = fix_and_show_subparts(self, context, scene)
+        count, missing = update_subparts(self, context, scene)
 
         if missing:
             self.report({'WARNING'}, f"Updated {count} subparts. No scene found for: {', '.join(sorted(set(missing)))}")
@@ -133,7 +133,7 @@ def get_import_turn_correction(obj):
     return Matrix.Rotation(math.pi, 4, 'Z') if obj.seut.import_turn == 'turned' else Matrix.Identity(4)
 
 
-def fix_and_show_subparts(self, context, scene):
+def update_subparts(self, context, scene):
     """Rebuilds and shows the subpart copies of every subpart empty. Returns (count, missing names)"""
 
     # Changing linkedScene acts on the active object, so there must be none meanwhile

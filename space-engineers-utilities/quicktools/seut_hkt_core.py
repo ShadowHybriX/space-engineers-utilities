@@ -261,3 +261,34 @@ def collision_bounds(data: bytes):
             p = [p[i] + offset[i] for i in range(3)]
             points.append([sum(m[c * 4 + a] * p[c] for c in range(3)) + m[12 + a] for a in range(3)])
     return [(min(p[a] for p in points), max(p[a] for p in points)) for a in range(3)]
+
+
+def preview_hulls(data: bytes):
+    """Corner points of each collision piece, in Blender axes"""
+    t = Tagfile(data)
+    obj = lambda ref: t.objects[ref[1] - 1]
+    hulls = []
+    for body in (o for o in t.objects if o['_class'] == 'hkpRigidBody'):
+        m = body['motion']['motionState']['transform'][1]
+        shape = obj(body['collidable']['shape'])
+        offset = [0.0, 0.0, 0.0]
+        if shape['_class'] == 'hkpConvexTranslateShape':
+            offset = shape['translation'][1][:3]
+            shape = obj(shape['childShape']['childShape'])
+        r = shape['radius'][1][0]
+        if shape['_class'] == 'hkpBoxShape':
+            h = shape['halfExtents'][1]
+            points = [[(h[i] + r) * (1 if k >> i & 1 else -1) for i in range(3)] for k in range(8)]
+        elif shape['_class'] == 'hkpConvexVerticesShape':
+            planes = [p[1] for p in shape['planeEquations']]
+            points = []
+            for block in shape['rotatedVertices']:
+                for k in range(4):
+                    v = [block[1][k], block[1][4 + k], block[1][8 + k]]
+                    inset = _inset(v, planes, r)
+                    points.append([v[i] + inset[i] for i in range(3)])
+        else:
+            raise ValueError(f"Cannot show collision shape {shape['_class']}")
+        points = [[p[i] + offset[i] for i in range(3)] for p in points]
+        hulls.append([[sum(m[c * 4 + a] * p[c] for c in range(3)) + m[12 + a] for a in range(3)] for p in points])
+    return hulls

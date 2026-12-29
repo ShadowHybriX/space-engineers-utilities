@@ -52,10 +52,14 @@ class SEUT_PT_Panel_QuickTools(Panel):
         elif active_col.seut.col_type == 'hkt':
             box = layout.box()
             box.label(text="Collision", icon='COLLECTION_COLOR_08')
+            box.operator("quicktools.apply_transforms", icon='CHECKBOX_HLT')
             if active_col.seut.hkt_file:
-                box.operator("quicktools.rescale_hkt", icon='MOD_PHYSICS')
-            else:
-                box.operator("quicktools.apply_transforms", icon='CHECKBOX_HLT')
+                row = box.row(align=True)
+                row.operator("quicktools.show_hkt", icon='HIDE_OFF')
+                row.operator("quicktools.hide_hkt", text="", icon='HIDE_ON')
+                if min(active_col.seut.hkt_size) > 0:
+                    box.column(align=True).prop(active_col.seut, 'hkt_size')
+                    box.operator("quicktools.rescale_hkt", icon='MOD_PHYSICS')
 
         elif active_col.seut.col_type == 'bs':
             box = layout.box()

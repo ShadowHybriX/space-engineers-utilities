@@ -14,7 +14,7 @@ from .seut_errors                   import check_collection, get_abs_path, seut_
 class SEUT_OT_UpdateSubpartInstances(Operator):
     """Updates the subpart instances in the scene"""
     bl_idname = "scene.update_subpart_instances"
-    bl_label = "Update Subparts"
+    bl_label = "Fix & Show Subparts"
     bl_options = {'REGISTER', 'UNDO'}
 
 
@@ -22,8 +22,15 @@ class SEUT_OT_UpdateSubpartInstances(Operator):
 
         scene = context.scene
 
-        scene.seut.linkSubpartInstances = False
-        scene.seut.linkSubpartInstances = True
+        if not scene.seut.linkSubpartInstances:
+            scene.seut.linkSubpartInstances = True
+
+        count, missing = fix_and_show_subparts(self, context, scene)
+
+        if missing:
+            self.report({'WARNING'}, f"Updated {count} subparts. No scene found for: {', '.join(sorted(set(missing)))}")
+        else:
+            self.report({'INFO'}, f"Updated {count} subparts")
 
         return {'FINISHED'}
 
@@ -39,22 +46,26 @@ def link_subpart_scene(self, origin_scene, empty, target_collection):
     col_type = target_collection.seut.col_type
     type_index = target_collection.seut.type_index
 
-    if col_type == 'bs':
-        subpart_col = get_cols_by_type(subpart_scene, col_type)[type_index]
-    elif col_type == 'lod':
-        ref_col = get_parent_collection(context, empty).seut.ref_col
-        subpart_col = get_cols_by_type(subpart_scene, col_type, ref_col)[type_index]
-    elif col_type == 'mirroring':
-        subpart_col = subpart_collections['main'][0]
-    else:
-        subpart_col = subpart_collections[col_type][0]
+    # A subpart scene need not have every BS and LOD that the main scene has
+    try:
+        if col_type == 'bs':
+            subpart_col = get_cols_by_type(subpart_scene, col_type)[type_index]
+        elif col_type == 'lod':
+            ref_col = get_parent_collection(context, empty).seut.ref_col
+            subpart_col = get_cols_by_type(subpart_scene, col_type, ref_col)[type_index]
+        elif col_type == 'mirroring':
+            subpart_col = subpart_collections['main'][0]
+        else:
+            subpart_col = subpart_collections[col_type][0]
+    except (KeyError, IndexError, TypeError):
+        return
+
+    # Nothing to show. The empty keeps its reference, so export is not affected
+    if subpart_col is None or len(subpart_col.objects) == 0:
+        return
 
     # Checks whether collection exists, is excluded or is empty
-    result = check_collection(self, context, subpart_scene, subpart_col, False)
-
-    if not result == {'CONTINUE'}:
-        empty.seut.linkedScene = None
-        empty['file'] = None
+    if not check_collection(self, context, subpart_scene, subpart_col, False) == {'CONTINUE'}:
         return
 
     # This prevents instancing loops.
@@ -83,13 +94,25 @@ def link_subpart_scene(self, origin_scene, empty, target_collection):
 
         instance.parent = empty
         # Cancels the empty's scale, which the source objects already carry themselves
-        instance.matrix_parent_inverse = Matrix.Diagonal((*(1 / v if v else 1 for v in empty.scale), 1))
-        instance.matrix_basis = get_import_turn_correction(source) @ source.matrix_world
+        # Only the parent inverse is changed, so animation on the source keeps working.
+        # World scale, so that a resized parent doesn't shrink or grow the subpart a second time
+        cancel_scale = Matrix.Diagonal((*(1 / v if v else 1 for v in get_world_matrix(empty).to_scale()), 1))
+        instance.matrix_parent_inverse = (cancel_scale @ get_import_turn_correction(source)
+            @ source.matrix_world @ source.matrix_basis.inverted_safe())
         instance.hide_viewport = False
         lock_object(instance)
 
         if instance.type == 'EMPTY' and instance.seut.linkedScene is not None and origin_scene.seut.linkSubpartInstances:
             link_subpart_scene(self, origin_scene, instance, target_collection)
+
+
+def get_world_matrix(obj):
+    """World matrix from the hierarchy, also for objects the depsgraph has not evaluated"""
+
+    if obj.parent is None:
+        return obj.matrix_basis.copy()
+
+    return get_world_matrix(obj.parent) @ obj.matrix_parent_inverse @ obj.matrix_basis
 
 
 def get_import_turn_correction(obj):
@@ -98,13 +121,49 @@ def get_import_turn_correction(obj):
     while obj.parent is not None:
         obj = obj.parent
 
-    turned = (
-        obj.type == 'MESH'
-        and abs(abs(obj.rotation_euler.z) - math.pi) < 0.001
-        and abs(obj.scale.x - 0.01) < 0.0001
-    )
+    # Decided once and remembered, so that rotating the object later shows up in the preview
+    if obj.seut.import_turn == 'unknown':
+        turned = (
+            obj.type == 'MESH'
+            and abs(abs(obj.rotation_euler.z) - math.pi) < 0.001
+            and abs(obj.scale.x - 0.01) < 0.0001
+        )
+        obj.seut.import_turn = 'turned' if turned else 'normal'
 
-    return Matrix.Rotation(math.pi, 4, 'Z') if turned else Matrix.Identity(4)
+    return Matrix.Rotation(math.pi, 4, 'Z') if obj.seut.import_turn == 'turned' else Matrix.Identity(4)
+
+
+def fix_and_show_subparts(self, context, scene):
+    """Rebuilds and shows the subpart copies of every subpart empty. Returns (count, missing names)"""
+
+    # Changing linkedScene acts on the active object, so there must be none meanwhile
+    context.view_layer.objects.active = None
+    count, missing = 0, []
+
+    for empty in [o for o in scene.objects if o.type == 'EMPTY' and not o.seut.linked]:
+        if empty.seut.linkedScene is None:
+            name = empty.get('file')
+            if not name:
+                continue
+            match = next((s for s in bpy.data.scenes if s != scene and name in (s.name, s.seut.subtypeId)), None)
+            if match is None:
+                missing.append(str(name))
+                continue
+            empty.seut.linkedScene = match
+
+        unlink_subpart_scene(empty)
+        if not empty.users_collection or empty.users_collection[0].seut.col_type in ['none', '']:
+            continue
+
+        link_subpart_scene(self, scene, empty, empty.users_collection[0])
+        if any(child.seut.linked for child in empty.children):
+            count += 1
+
+        for child in empty.children_recursive:
+            if child.seut.linked and child.name in context.view_layer.objects:
+                child.hide_set(False)
+
+    return count, missing
 
 
 def unlink_subpart_scene(empty):

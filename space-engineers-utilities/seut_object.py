@@ -195,6 +195,11 @@ class SEUT_Object(PropertyGroup):
         description="This object is an instance of a subpart's object, linked into the scene",
         default=False
     )
+    import_turn: EnumProperty(
+        items=(('unknown', 'Unknown', ''), ('turned', 'Turned', ''), ('normal', 'Normal', '')),
+        default='unknown',
+        options={'HIDDEN'}
+    )
     highlight_edge_only: BoolProperty(
         name='Edge Only',
         description="Only draw the edge of the highlight instead of the pulsing surface",

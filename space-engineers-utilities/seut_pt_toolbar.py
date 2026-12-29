@@ -143,8 +143,6 @@ class SEUT_PT_Panel(Panel):
                     row.alert = True
                 row.operator('wm.issue_display', icon='INFO')
 
-                col.operator('wm.seut_scale_hkt', icon='MOD_PHYSICS')
-
                 col = split.column()
                 col.prop(data.seut, 'simple_navigation', text="", icon='OUTLINER')
 

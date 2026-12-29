@@ -61,8 +61,8 @@ class SEUT_OT_Import(Operator):
 
     def invoke(self, context, event):
 
-        # The alternate importer works on GLB files. FBX stays listed so it can be converted.
-        self.filter_glob = '*.glb;*.fbx' if get_seut_blend_data().seut.use_alt_importer else '*.fbx'
+        # The alternate (glTF) importer lists GLB files, the default importer FBX files
+        self.filter_glob = '*.glb' if get_seut_blend_data().seut.use_alt_importer else '*.fbx'
         context.window_manager.fileselect_add(self)
 
         return {'RUNNING_MODAL'}
@@ -88,6 +88,8 @@ def orient_roots(context, roots):
             obj.location.x *= -1
             obj.location.y *= -1
         obj.select_set(False)
+        # Remembered so subpart copies can cancel this turn
+        obj.seut.import_turn = 'turned'
 
 
 def import_gltf(self, context, filepath):

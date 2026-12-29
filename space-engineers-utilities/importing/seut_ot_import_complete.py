@@ -154,7 +154,7 @@ class SEUT_OT_ImportComplete(Operator):
 
     def invoke(self, context, event):
 
-        self.filter_glob = '*.glb;*.fbx' if get_seut_blend_data().seut.use_alt_importer else '*.fbx'
+        self.filter_glob = '*.glb' if get_seut_blend_data().seut.use_alt_importer else '*.fbx'
         context.window_manager.fileselect_add(self)
 
         return {'RUNNING_MODAL'}

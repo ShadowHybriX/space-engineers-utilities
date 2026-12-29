@@ -52,7 +52,10 @@ class SEUT_PT_Panel_QuickTools(Panel):
         elif active_col.seut.col_type == 'hkt':
             box = layout.box()
             box.label(text="Collision", icon='COLLECTION_COLOR_08')
-            box.operator("quicktools.apply_transforms", icon='CHECKBOX_HLT')
+            if active_col.seut.hkt_file:
+                box.operator("quicktools.rescale_hkt", icon='MOD_PHYSICS')
+            else:
+                box.operator("quicktools.apply_transforms", icon='CHECKBOX_HLT')
 
         elif active_col.seut.col_type == 'bs':
             box = layout.box()
@@ -71,6 +74,12 @@ class SEUT_PT_Panel_QuickTools(Panel):
             box.operator("quicktools.remove_bevels", icon='MOD_BEVEL')
             box.prop(data.seut, "qt_lod_view", icon='VIEW_CAMERA')
             
+
+        if active_object is None or active_object.mode == 'OBJECT':
+            box = layout.box()
+            box.label(text="Scale", icon='FULLSCREEN_ENTER')
+            box.operator("quicktools.smart_scale", icon='FULLSCREEN_ENTER')
+            box.operator("quicktools.apply_scale", icon='CHECKBOX_HLT')
 
         if active_object is not None and context.active_object.mode == 'EDIT':
             box = layout.box()

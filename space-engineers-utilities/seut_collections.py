@@ -11,7 +11,7 @@ from bpy.props  import (EnumProperty,
                         BoolProperty,
                         PointerProperty)
 
-from .quicktools.seut_quicktools_collision  import update_hkt_size
+from .quicktools.seut_quicktools_collision  import update_hkt_size, clear_preview
 from .seut_errors                       import seut_report
 from .materials.seut_ot_create_material import create_material
 
@@ -231,6 +231,12 @@ def update_lod_distance(self, context):
             pass
 
 def update_hkt_file(self, context):
+
+    # The shown size and wireframe belong to the previous file
+    col = self.id_data
+    if col.get('seut_hkt_output') != bpy.path.abspath(self.hkt_file):
+        clear_preview(col)
+        self.hkt_size = (0, 0, 0)
 
     if self.hkt_file in ["", self.hkt_file_before]:
         self.hkt_file_before = self.hkt_file

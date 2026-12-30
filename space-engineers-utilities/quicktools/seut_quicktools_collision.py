@@ -10,6 +10,7 @@ from .seut_hkt_core         import scale_hkt, preview_hulls
 
 
 PREVIEW = 'seut_hkt_preview'
+PREVIEW_COLOR = (1.0, 0.35, 0.05, 0.5)
 
 
 def get_hkt_state(col):
@@ -53,8 +54,14 @@ def clear_preview(col):
         bpy.data.collections.remove(preview)
 
 
+def get_preview_material():
+    material = bpy.data.materials.get('SEUT HKT Preview') or bpy.data.materials.new('SEUT HKT Preview')
+    material.diffuse_color = PREVIEW_COLOR
+    return material
+
+
 def show_preview(col, data: bytes):
-    """Draws the collision as wireframes. They live outside the SEUT collections, so they are never exported"""
+    """Draws the collision as solid see-through pieces. They live outside the SEUT collections, so they are never exported"""
 
     clear_preview(col)
     scene = col.seut.scene
@@ -76,7 +83,11 @@ def show_preview(col, data: bytes):
         obj = bpy.data.objects.new(mesh.name, mesh)
         obj[PREVIEW] = col.name
         obj.matrix_basis = turn
-        obj.display_type = 'WIRE'
+        mesh.materials.append(get_preview_material())
+        obj.display_type = 'TEXTURED'
+        obj.color = PREVIEW_COLOR
+        obj.show_wire = True
+        obj.show_all_edges = True
         obj.show_in_front = True
         obj.hide_render = True
         obj.hide_select = True
@@ -116,10 +127,11 @@ def rescale_collection_hkt(col, factor) -> str:
     with open(target, 'xb') as file:
         file.write(result)
 
-    col.seut.hkt_file = target
+    # Recorded before the file is assigned, so the change is not taken for a newly picked file
     col['seut_hkt_source'] = source
     col['seut_hkt_output'] = target
     col['seut_hkt_factor'] = list(factor)
+    col.seut.hkt_file = target
     return target
 
 
@@ -129,7 +141,7 @@ def get_active_hkt(context):
 
 
 class SEUT_OT_QuickTools_HKT_Show(Operator):
-    """Shows the external collision file as a wireframe and reads its size"""
+    """Shows the external collision file as solid pieces and reads its size"""
     bl_idname = "quicktools.show_hkt"
     bl_label = "Show Collision File"
     bl_options = {'REGISTER', 'UNDO'}
@@ -155,7 +167,7 @@ class SEUT_OT_QuickTools_HKT_Show(Operator):
 
 
 class SEUT_OT_QuickTools_HKT_Hide(Operator):
-    """Removes the collision wireframe"""
+    """Removes the collision view"""
     bl_idname = "quicktools.hide_hkt"
     bl_label = "Hide Collision File"
     bl_options = {'REGISTER', 'UNDO'}

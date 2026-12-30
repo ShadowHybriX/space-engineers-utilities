@@ -288,7 +288,8 @@ def export_fbx(self, context, collection, path_override = None) -> str:
                     g.weight = min(g.weight, 1)
 
     # Prepare empties for export
-    for empty in collection.objects:
+    # A fixed list, because removing subpart copies changes the collection while looping
+    for empty in [o for o in collection.objects if not o.seut.linked]:
         if empty is not None and empty.type == 'EMPTY':
 
             # Remove numbers
@@ -351,6 +352,14 @@ def export_fbx(self, context, collection, path_override = None) -> str:
             result = prepare_mat_for_export(self, context, mat)
             if result == {'CANCELLED'}:
                 return result
+
+    # A material whose library is missing has no nodes, which the FBX exporter can't read
+    missing = sorted({slot.material.name for obj in collection.objects for slot in obj.material_slots
+        if slot.material is not None and slot.material.node_tree is None})
+    if missing:
+        seut_report(self, context, 'ERROR', True, 'E036',
+            f"Materials not loaded (is their library linked?): {', '.join(missing)}")
+        return {'CANCELLED'}
 
     # Export the collection to FBX
     if path_override is None:

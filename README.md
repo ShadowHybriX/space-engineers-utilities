@@ -22,12 +22,12 @@ A Blender 5.0+ addon to streamline working on assets for Space Engineers.
 
 ### Quick Tools
 
-- **Smart Scale** allows models to be resized between large-grid (2.5 m) and small-grid (0.5 m) dimensions.
-* **Custom Scaling** allows users to specify custom X, Y and Z block dimensions in metres.
-* **Keep Proportions** maintains the model's proportions when scaling to new dimensions.
-* **Apply Scale (Keep Places)** applies scaling while preserving the positioning and arrangement of objects.
-* **Revert Scale** restores models to their dimensions before the first Smart Scale operation.
-* **Match Hidden Stages To Main** automatically aligns hidden Build Stage and LOD geometry with the corresponding Main model geometry, including detector section meshes and merged LOD meshes.
+* **Smart Scale** allows models to be resized between large-grid (2.5 m) and small-grid (0.5 m) dimensions.
+>* **Custom Scaling** allows users to specify custom X, Y and Z block dimensions in metres.
+>* **Keep Proportions** maintains the model's proportions when scaling to new dimensions.
+>* **Apply Scale (Keep Places)** applies scaling while preserving the positioning and arrangement of objects.
+>* **Revert Scale** restores models to their dimensions before the first Smart Scale operation.
+>* **Match Hidden Stages To Main** automatically aligns hidden Build Stage and LOD geometry with the corresponding Main model geometry, including detector section meshes and merged LOD meshes.
 
 ### Collision Tools
 

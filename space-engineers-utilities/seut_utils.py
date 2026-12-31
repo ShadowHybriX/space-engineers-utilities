@@ -1,4 +1,5 @@
 import bpy
+import blf
 import math
 import sys
 import os
@@ -28,9 +29,11 @@ class SEUT_OT_UpdateSubpartInstances(Operator):
         count, missing = update_subparts(self, context, scene)
 
         if missing:
-            self.report({'WARNING'}, f"Updated {count} subparts. No scene found for: {', '.join(sorted(set(missing)))}")
+            seut_report(self, context, 'WARNING', True, 'W022',
+                f"Updated {count} subparts. No scene was found for: {', '.join(sorted(set(missing)))}.",
+                "Import each into its own scene with type Subpart, named like the file, then update again.")
         else:
-            self.report({'INFO'}, f"Updated {count} subparts")
+            seut_report(self, context, 'INFO', True, 'I024', f"Update Subparts succeeded for {count} subparts.")
 
         return {'FINISHED'}
 
@@ -295,17 +298,30 @@ def create_relative_path(path: str, folder_name: str):
 
 
 def wrap_text(text: str, width: int):
-    """Returns a list of strings, formatted to a specified width"""
+    """Returns a list of lines that fit. In the sidebar the width of the text is measured, elsewhere
+    the given number of characters is used, both following the interface scale"""
 
-    width = max(int(width), 10)
+    # 0 until a window has been drawn
+    ui_scale = bpy.context.preferences.system.ui_scale or 1.0
+    blf.size(0, 11 * ui_scale)
+    region = bpy.context.region
+    if region is not None and region.type == 'UI' and region.width > 100:
+        limit = region.width - 45 * ui_scale
+    else:
+        limit = max(int(width), 10) * 6 * ui_scale
+    fits = lambda value: blf.dimensions(0, value)[0] <= limit
+
     lines = []
-
     for line in text.splitlines():
-        while len(line) > width:
-            # Break after a space, or after a path separator; cut long words as a last resort
-            space = line.rfind(" ", 1, width + 1)
-            slash = line.rfind("\\", 0, width) + 1
-            cut = max(space, slash) if max(space, slash) > 0 else width
+        while not fits(line):
+            # The longest part that fits, found by halving
+            low, high = 1, len(line)
+            while low < high:
+                middle = (low + high + 1) // 2
+                low, high = (middle, high) if fits(line[:middle]) else (low, middle - 1)
+            # Break after a space or a path separator, and cut a long word only as a last resort
+            cut = max(line.rfind(" ", 1, low + 1), line.rfind("\\", 0, low) + 1)
+            cut = cut if cut > 0 else low
             lines.append(line[:cut].rstrip())
             line = line[cut:].lstrip(" ")
         lines.append(line)

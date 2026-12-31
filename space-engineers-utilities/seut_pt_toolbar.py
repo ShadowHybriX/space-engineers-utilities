@@ -406,7 +406,6 @@ class SEUT_PT_Panel_IconRender(Panel):
             row.label(text='Options', icon='SETTINGS')
             row.operator('scene.copy_render_options', text="", icon='PASTEDOWN')
 
-            box.prop(scene.seut, 'renderColorOverlay', invert_checkbox=True)
             box.prop(scene.seut, 'renderResolution')
             box.prop(scene.seut, 'render_output_type')
 

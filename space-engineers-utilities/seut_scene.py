@@ -181,17 +181,6 @@ def update_renderEmptyLocation(self, context):
         empty.location = scene.seut.renderEmptyLocation
 
 
-def update_renderColorOverlay(self, context):
-    scene = context.scene
-
-    if scene.compositing_node_group.nodes['Color'] is not None:
-        scene.compositing_node_group.nodes['Color'].mute = scene.seut.renderColorOverlay
-    if scene.compositing_node_group.nodes['RGB to BW'] is not None:
-        scene.compositing_node_group.nodes['RGB to BW'].mute = scene.seut.renderColorOverlay
-    if scene.compositing_node_group.nodes['Combine Color'] is not None:
-        scene.compositing_node_group.nodes['Combine Color'].mute = scene.seut.renderColorOverlay
-
-
 def update_renderZoom(self, context):
     scene = context.scene
 
@@ -788,12 +777,6 @@ class SEUT_Scene(PropertyGroup):
             ('dds', 'DDS', 'Render output will be in DDS format')
             ),
         default='dds'
-    )
-    renderColorOverlay: BoolProperty(
-        name="Color Overlay",
-        description="Whether to overlay the blue color",
-        default=False,
-        update=update_renderColorOverlay
     )
     renderResolution: IntProperty(
         name="Resolution",

@@ -7,7 +7,7 @@ from bpy.types      import Operator
 from .materials.seut_ot_texture_conversion  import convert_texture
 from .seut_collections                      import get_collections, create_seut_collection
 from .seut_errors                           import check_collection, check_collection_excluded, seut_report, get_abs_path
-from .seut_utils                            import to_radians, clear_selection, prep_context, seut_report, get_seut_blend_data, link_node_tree
+from .seut_utils                            import to_radians, clear_selection, prep_context, seut_report, get_seut_blend_data
 
 
 def setup_icon_render(self, context):
@@ -82,16 +82,6 @@ def setup_icon_render(self, context):
             parent_collection.objects.unlink(fill_light)
             parent_collection.objects.unlink(rim_light)
 
-    # Spawn compositor node tree
-    if scene.compositing_node_group is None or scene.compositing_node_group.name != "Icon Render":
-        scene.compositing_node_group = link_node_tree("Icon Render", None, False)
-
-    if scene.compositing_node_group.nodes is not None:
-        for n in scene.compositing_node_group.nodes:
-            if n.type == 'R_LAYERS':
-                n.scene = scene
-                break
-
     # Force update render resolution
     scene.seut.renderResolution = scene.seut.renderResolution
     scene.render.engine = 'BLENDER_EEVEE'
@@ -158,8 +148,12 @@ class SEUT_OT_IconRenderPreview(Operator):
 
         clear_selection(context)
 
-        scene.render.use_compositing = True
-        scene.render.use_sequencer = True
+        # Icons are full colour in the game since update 1.211, so the render is saved as it is,
+        # without the compositor that used to tint it blue
+        previous = (scene.render.use_compositing, scene.render.use_sequencer, scene.view_settings.view_transform)
+        scene.render.use_compositing = False
+        scene.render.use_sequencer = False
+        scene.view_settings.view_transform = 'Standard'
 
         simple_nav = data.seut.simple_navigation
         data.seut.simple_navigation = False
@@ -195,19 +189,41 @@ class SEUT_OT_IconRenderPreview(Operator):
         file_format = scene.seut.render_output_type.lower()
         if file_format == 'dds':
             file_format = 'png'
-        scene.render.filepath = get_abs_path(scene.render.filepath) + "\\" + scene.seut.subtypeId + '.' + file_format
+        folder = get_abs_path(path)
+        target = os.path.join(folder, scene.seut.subtypeId + '.png')
+        image_settings = (scene.render.image_settings.file_format, scene.render.image_settings.color_mode)
+        scene.render.image_settings.file_format = 'PNG'
+        scene.render.image_settings.color_mode = 'RGBA'
+        scene.render.filepath = target
 
-        bpy.ops.render.render()
-        bpy.ops.render.view_show('INVOKE_DEFAULT')
-        area = bpy.context.window_manager.windows[-1].screen.areas[0]
-        image = area.spaces.active.image
-        area.spaces.active.image = bpy.data.images['Viewer Node']
-        bpy.data.images['Viewer Node'].save_render(scene.render.filepath)
+        bpy.ops.render.render(write_still=True)
 
-        if scene.seut.render_output_type.lower() == 'dds':
-            result = convert_texture(scene.render.filepath, path, 'icon', [])
-            os.remove(scene.render.filepath)
-            os.rename(os.path.join(get_abs_path(path), scene.seut.subtypeId + '.DDS'), os.path.splitext(scene.render.filepath)[0] + '.dds')
+        scene.render.image_settings.file_format, scene.render.image_settings.color_mode = image_settings
+        scene.render.use_compositing, scene.render.use_sequencer, scene.view_settings.view_transform = previous
+
+        problem = None
+        if not os.path.isfile(target):
+            problem = ("No icon file was written.", "Check that the render folder can be written to.")
+        else:
+            image = bpy.data.images.load(target, check_existing=False)
+            if not any(list(image.pixels)[3::4]):
+                problem = ("The icon is completely empty, the camera sees nothing.",
+                    "Check that the model is in Main and visible, then adjust Zoom and Distance.")
+            bpy.data.images.remove(image)
+
+        if problem is None and not bpy.app.background:
+            bpy.ops.render.view_show('INVOKE_DEFAULT')
+
+        if problem is None and scene.seut.render_output_type.lower() == 'dds':
+            result = convert_texture(target, folder, 'icon', [])
+            converted = os.path.join(folder, scene.seut.subtypeId + '.DDS')
+            if os.path.isfile(converted):
+                os.remove(target)
+                target = os.path.splitext(target)[0] + '.dds'
+                os.replace(converted, target)
+            else:
+                problem = ("The icon was rendered as PNG but could not be converted to DDS.",
+                    "Check the SEUT asset path, texconv is needed for DDS.")
 
         for key, value in collections.items():
             if value is None:
@@ -230,7 +246,11 @@ class SEUT_OT_IconRenderPreview(Operator):
 
         scene.render.filepath = path
 
-        seut_report(self, context, 'INFO', True, 'I018', os.path.join(get_abs_path(scene.render.filepath), scene.seut.subtypeId + '.' + scene.seut.render_output_type.lower()))
+        if problem is not None:
+            seut_report(self, context, 'ERROR', True, 'E057', *problem)
+            return {'CANCELLED'}
+
+        seut_report(self, context, 'INFO', True, 'I018', target)
 
         return {'FINISHED'}
 
@@ -254,7 +274,6 @@ class SEUT_OT_CopyRenderOptions(Operator):
 
         for scn in bpy.data.scenes:
             scn.render.filepath = scene.render.filepath
-            scn.seut.renderColorOverlay = scene.seut.renderColorOverlay
             scn.seut.renderResolution = scene.seut.renderResolution
             scn.seut.render_output_type = scene.seut.render_output_type
             scn.seut.icon_key_light = scene.seut.icon_key_light

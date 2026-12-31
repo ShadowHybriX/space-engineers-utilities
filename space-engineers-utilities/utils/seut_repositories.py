@@ -211,8 +211,8 @@ def check_repo_update(repo: object):
     try:
         skip = False
         if time.time() - repo.last_check >= 4000:
-            response_tags = requests.get(url_tags)
-            response_releases = requests.get(url_releases)
+            response_tags = requests.get(url_tags, timeout=5)
+            response_releases = requests.get(url_releases, timeout=5)
             json_tags = response_tags.json()
             json_releases = response_releases.json()
 
@@ -326,7 +326,7 @@ def update_repo(repo: object, wipe: bool = False):
     try:
         skip = False
         if time.time() - repo.last_check >= 4000:
-            response_releases = requests.get(git_url + "/releases")
+            response_releases = requests.get(git_url + "/releases", timeout=5)
             json_releases = response_releases.json()
         else:
             json_releases = json.loads(repo.cache_releases)
@@ -387,7 +387,7 @@ def update_repo(repo: object, wipe: bool = False):
 
 
 def download_copy(url, directory, save_path, repo, chunk_size=128):
-    r = requests.get(url, stream=True)
+    r = requests.get(url, stream=True, timeout=5)
     with open(save_path, 'wb') as fd:
         for chunk in r.iter_content(chunk_size=chunk_size):
             fd.write(chunk)

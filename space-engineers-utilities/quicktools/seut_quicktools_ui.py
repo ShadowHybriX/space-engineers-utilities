@@ -82,8 +82,13 @@ class SEUT_PT_Panel_QuickTools(Panel):
         if active_object is None or active_object.mode == 'OBJECT':
             box = layout.box()
             box.label(text="Scale", icon='FULLSCREEN_ENTER')
-            box.operator("quicktools.smart_scale", icon='FULLSCREEN_ENTER')
+            for pair in ((('to_small', 'Large to Small'), ('to_large', 'Small to Large')),
+                    (('custom_large', 'Custom to Large'), ('custom_small', 'Custom to Small'))):
+                row = box.row(align=True)
+                for preset, label in pair:
+                    row.operator("quicktools.smart_scale", text=label).preset = preset
             box.operator("quicktools.apply_scale", icon='CHECKBOX_HLT')
+            box.operator("quicktools.revert_scale", icon='LOOP_BACK')
 
         if active_object is not None and context.active_object.mode == 'EDIT':
             box = layout.box()

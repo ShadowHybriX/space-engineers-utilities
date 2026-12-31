@@ -7,9 +7,11 @@ from itertools              import permutations, product
 from mathutils              import Matrix, Vector
 from mathutils.bvhtree      import BVHTree
 from bpy.types              import Operator
-from bpy.props              import BoolProperty, EnumProperty, FloatVectorProperty
+from bpy.props              import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty
 
 from .seut_quicktools_collision import PREVIEW, clear_preview, get_hkt_state, rescale_collection_hkt
+from .seut_quicktools_log     import log_success, log_warning, log_error
+from .seut_quicktools_revert  import STATE, capture, load_state, save_state, remember_mesh, unflatten
 from ..seut_utils           import get_world_matrix, update_subparts
 
 
@@ -96,6 +98,7 @@ def stretch_scene(scene, factors):
 
     for obj in objects:
         if obj.type == 'MESH':
+            remember_mesh(obj)
             if obj.data.users > 1:
                 obj.data = obj.data.copy()
             obj.data.transform(new[obj].inverted() @ stretch @ old[obj], shape_keys=True)
@@ -107,26 +110,23 @@ def stretch_scene(scene, factors):
             obj.matrix_parent_inverse = new[obj.parent].inverted() @ new[obj] @ obj.matrix_basis.inverted_safe()
 
 
-def update_grid(self, context):
-    """Suggests the same number of blocks on the chosen grid"""
-
-    old = GRIDS[context.scene.seut.gridScale]
-    self.new_size = [max(1, round(v / old)) * GRIDS[self.grid] for v in self.current_size]
-
-
 class SEUT_OT_QuickTools_SmartScale(Operator):
-    """Resizes the block to a size given in metres, starting from the size of the Main model"""
+    """Large to Small and Small to Large resize at once. The Custom buttons ask for a size in metres,
+    which can be larger or smaller than the current one"""
     bl_idname = "quicktools.smart_scale"
     bl_label = "Smart Scale"
     bl_options = {'REGISTER', 'UNDO'}
 
-    grid: EnumProperty(
-        name="Grid",
-        items=(('large', 'Large (2.5 m blocks)', ''), ('small', 'Small (0.5 m blocks)', '')),
-        update=update_grid
+    preset: EnumProperty(
+        items=(('to_small', 'Large to Small', ''), ('to_large', 'Small to Large', ''),
+            ('custom_large', 'Custom to Large', ''), ('custom_small', 'Custom to Small', '')),
+        default='custom_large',
+        options={'HIDDEN'}
     )
     current_size: FloatVectorProperty(size=3, default=(2.5, 2.5, 2.5), min=0.001, options={'HIDDEN'})
-    new_size: FloatVectorProperty(name="New block size (m)", size=3, default=(2.5, 2.5, 2.5), min=0.001, precision=3)
+    new_x: FloatProperty(name="X", description="New block size along X (width, red axis) in metres", default=2.5, min=0.001, step=50, precision=3)
+    new_y: FloatProperty(name="Y", description="New block size along Y (depth, green axis) in metres", default=2.5, min=0.001, step=50, precision=3)
+    new_z: FloatProperty(name="Z", description="New block size along Z (height, blue axis) in metres", default=2.5, min=0.001, step=50, precision=3)
     keep_proportions: BoolProperty(name="Keep proportions (fit inside new size)", default=False)
     all_scenes: BoolProperty(name="All SEUT scenes (incl. subparts)", default=True)
     collision: BoolProperty(name="Rescale external HKT files", default=True)
@@ -138,34 +138,56 @@ class SEUT_OT_QuickTools_SmartScale(Operator):
 
 
     def invoke(self, context, event):
+        if not self.preset.startswith('custom'):
+            return self.execute(context)
+
         self.current_size = get_block_size(context.scene)
-        self.grid = context.scene.seut.gridScale
-        self.new_size = self.current_size
-        return context.window_manager.invoke_props_dialog(self)
+        # Starts from the current size, as the same number of blocks on the grid being resized to
+        old = GRIDS[context.scene.seut.gridScale]
+        self.new_x, self.new_y, self.new_z = [max(1, round(v / old)) * GRIDS[self.get_grid()]
+            if context.scene.seut.gridScale != self.get_grid() else v for v in self.current_size]
+        return context.window_manager.invoke_props_dialog(self, width=380)
 
 
     def get_factors(self):
-        factors = [self.new_size[i] / self.current_size[i] for i in range(3)]
+        if self.preset == 'to_small':
+            return [0.2] * 3
+        if self.preset == 'to_large':
+            return [5.0] * 3
+        new = (self.new_x, self.new_y, self.new_z)
+        factors = [new[i] / self.current_size[i] for i in range(3)]
         return [min(factors)] * 3 if self.keep_proportions else factors
+
+
+    def get_grid(self) -> str:
+        return 'small' if self.preset.endswith('small') else 'large'
 
 
     def draw(self, context):
         layout = self.layout
         factors = self.get_factors()
         model = get_model_size(context.scene)
-        grid = GRIDS[self.grid]
+        grid = self.get_grid()
 
-        box = layout.box()
-        box.label(text="Main model: {:g} x {:g} x {:g} m".format(*[round(v, 3) for v in model]))
-        box.label(text="Block now: {:g} x {:g} x {:g} m".format(*[round(v, 3) for v in self.current_size]))
+        layout.label(text="Current block (m):")
+        row = layout.row()
+        for axis, value in zip('XYZ', self.current_size):
+            row.label(text=f"{axis}: {round(value, 3):g}")
 
-        layout.prop(self, 'grid')
-        layout.column().prop(self, 'new_size')
+        layout.label(text="New block (m):")
+        row = layout.row(align=True)
+        row.prop(self, 'new_x')
+        row.prop(self, 'new_y')
+        row.prop(self, 'new_z')
         layout.prop(self, 'keep_proportions')
 
-        layout.label(text="Model after: {:g} x {:g} x {:g} m".format(*[round(model[i] * factors[i], 3) for i in range(3)]))
-        blocks = [max(1, ceil(self.current_size[i] * factors[i] / grid - 0.05)) for i in range(3)]
-        layout.label(text="Blocks: {} x {} x {} {}".format(*blocks, self.grid))
+        result = [self.current_size[i] * factors[i] for i in range(3)]
+        blocks = [max(1, ceil(v / GRIDS[grid] - 0.05)) for v in result]
+        box = layout.box()
+        box.label(text="Block after: {:g} x {:g} x {:g} m".format(*[round(v, 3) for v in result]))
+        box.label(text="Grid: {}, {} x {} x {} blocks".format(grid.title(), *blocks))
+        box.label(text="Model: {:g} x {:g} x {:g} m".format(*[round(v, 3) for v in model]))
+        box.label(text="Model after: {:g} x {:g} x {:g} m".format(*[round(model[i] * factors[i], 3) for i in range(3)]))
         if max(factors) > min(factors) * 1.01:
             layout.label(text="Uneven sizes will stretch the model", icon='ERROR')
         layout.prop(self, 'all_scenes')
@@ -173,17 +195,28 @@ class SEUT_OT_QuickTools_SmartScale(Operator):
 
 
     def execute(self, context):
-        # Without the dialog, the size and grid are read from the scene
+        # Running a one-click resize twice would shrink or grow the block a second time
+        if not self.preset.startswith('custom') and context.scene.seut.gridScale == self.get_grid():
+            log_error(self, context, f"Smart Scale did nothing: the scene is already on the {self.get_grid()} grid.",
+                "Use a Custom button, or Revert Scale to get the original size back.")
+            return {'CANCELLED'}
+
+        # Without the dialog, the current size is read from the scene
         if not self.properties.is_property_set('current_size'):
             self.current_size = get_block_size(context.scene)
+            for i, name in enumerate(('new_x', 'new_y', 'new_z')):
+                if not self.properties.is_property_set(name):
+                    setattr(self, name, self.current_size[i])
         factors = self.get_factors()
-        target = self.grid if self.properties.is_property_set('grid') else context.scene.seut.gridScale
+        target = self.get_grid()
         measured = self.current_size
         blocks = [max(1, ceil(measured[i] * factors[i] / GRIDS[target] - 0.05)) for i in range(3)]
         uniform = max(factors) - min(factors) < 1e-6
         current = context.window.scene
         scenes = [s for s in bpy.data.scenes if 'SEUT' in s.view_layers] if self.all_scenes else [current]
         done, curves, problems = set(), set(), []
+
+        state = capture(scenes, PREVIEW)
 
         # A subpart can sit rotated in the block, so its own axes may need the factors swapped
         local = {}
@@ -192,6 +225,10 @@ class SEUT_OT_QuickTools_SmartScale(Operator):
                 linked = obj.seut.linkedScene if obj.type == 'EMPTY' and not obj.seut.linked else None
                 if linked is not None and linked not in local:
                     local[linked] = list(get_axis_factors(get_world_matrix(obj).decompose()[1], factors))
+
+        if uniform:
+            state['keys'] *= factors[0]
+            save_state(state)
 
         for scene in scenes:
             own = local.get(scene, factors)
@@ -231,9 +268,10 @@ class SEUT_OT_QuickTools_SmartScale(Operator):
         context.window.scene = current
 
         if problems:
-            self.report({'WARNING'}, "; ".join(problems))
+            log_warning(self, context, "Smart Scale finished with problems: " + "; ".join(problems),
+                "Save the .blend file if the message asks for it, then press Revert Scale and resize again.")
         else:
-            self.report({'INFO'}, "Scaled by {:.3g} x {:.3g} x {:.3g}".format(*factors))
+            log_success(self, context, "Smart Scale succeeded: resized by {:.3g} x {:.3g} x {:.3g}.".format(*factors))
         return {'FINISHED'}
 
 
@@ -256,6 +294,7 @@ class SEUT_OT_QuickTools_ApplyScale(Operator):
                 return obj.matrix_basis.copy()
             return world(obj.parent) @ obj.matrix_parent_inverse @ obj.matrix_basis
 
+        capture([context.scene], PREVIEW)
         meshes = [o for o in context.selected_objects if o.type == 'MESH' and not o.seut.linked and PREVIEW not in o]
         # Keyframes would put the old scale straight back, so animated objects are left alone
         targets = [o for o in meshes if o.animation_data is None or o.animation_data.action is None]
@@ -268,6 +307,7 @@ class SEUT_OT_QuickTools_ApplyScale(Operator):
 
         for obj in targets:
             bake = after[obj].inverted() @ before[obj]
+            remember_mesh(obj)
             if obj.data.users > 1:
                 obj.data = obj.data.copy()
             obj.data.transform(bake, shape_keys=True)
@@ -296,10 +336,59 @@ class SEUT_OT_QuickTools_ApplyScale(Operator):
             context.view_layer.objects.active = selected
 
         if len(targets) < len(meshes):
-            self.report({'WARNING'}, f"Applied scale on {len(targets)} meshes, skipped {len(meshes) - len(targets)} animated ones")
+            log_warning(self, context, f"Applied scale on {len(targets)} meshes, {len(meshes) - len(targets)} animated ones were skipped.",
+                "Apply their scale before animating them, or scale the keyframes by hand.")
         else:
-            self.report({'INFO'}, f"Applied scale on {len(targets)} meshes")
+            log_success(self, context, f"Apply Scale succeeded on {len(targets)} meshes.")
+
         return {'FINISHED'}
+
+
+def get_local_box(mesh):
+    """Centre and dimensions of a mesh in its own space"""
+
+    axes = [[v.co[i] for v in mesh.vertices] for i in range(3)]
+    return (Vector([(min(a) + max(a)) / 2 for a in axes]), Vector([max(a) - min(a) for a in axes]))
+
+
+def has_same_shape(a, b) -> bool:
+    """Whether two meshes sit the same way around their origins, so that they can share a transform"""
+
+    if not a.vertices or not b.vertices:
+        return False
+
+    (centre_a, size_a), (centre_b, size_b) = get_local_box(a), get_local_box(b)
+    tolerance = max(*size_a, *size_b) * 0.02
+
+    return (centre_a - centre_b).length <= tolerance and (size_a - size_b).length <= tolerance
+
+
+def get_centre(mesh, world) -> Vector:
+    return world @ get_local_box(mesh)[0]
+
+
+def place_like(obj, source, current, parent) -> bool:
+    """Puts a highlight mesh where its Main namesake is. Returns whether it had to move"""
+
+    wanted = get_world_matrix(source)
+    if has_same_shape(obj.data, source.data):
+        result = wanted
+    else:
+        _, size = get_local_box(obj.data)
+        _, main_size = get_local_box(source.data)
+        span = lambda matrix, dims: max(abs(v) for v in matrix.to_scale()) * max(dims)
+        result = current.copy()
+        if span(current, size) > span(wanted, main_size) * 1.8:
+            # A LOD with all sections in one mesh has its origin at the block centre
+            result.translation = get_world_matrix(obj.parent).translation if obj.parent else Vector()
+        else:
+            result.translation += get_centre(source.data, wanted) - get_centre(obj.data, current)
+
+    if all(abs(a - b) < 1e-4 for row_a, row_b in zip(current, result) for a, b in zip(row_a, row_b)):
+        return False
+
+    obj.matrix_basis = parent.inverted_safe() @ result
+    return True
 
 
 def get_orientations():
@@ -332,7 +421,7 @@ class SEUT_OT_QuickTools_MatchStages(Operator):
             update_subparts(self, context, scene)
 
         cols = scene.collection.children_recursive
-        base = lambda name: re.sub(r"\.\d{3}$", "", name)
+        base = lambda name: re.sub(r"( \(L\))?(\.\d{3})?$", "", name)
         main = [o for c in cols if c.seut.col_type == 'main' for o in c.objects]
         points, faces = [], []
         for o in main:
@@ -342,7 +431,7 @@ class SEUT_OT_QuickTools_MatchStages(Operator):
                 faces.extend([offset + i for i in polygon.vertices] for polygon in o.data.polygons)
 
         if not faces:
-            self.report({'ERROR'}, "There is no model in the Main collection to match to")
+            log_error(self, context, "There is no model in the Main collection to match to.", "Import or move the finished model into Main.")
             return {'CANCELLED'}
 
         # Distance to the surfaces, because a LOD has fewer and differently placed vertices
@@ -351,6 +440,7 @@ class SEUT_OT_QuickTools_MatchStages(Operator):
 
         empties = {base(o.name): o for o in main if o.type == 'EMPTY' and not o.seut.linked}
         targets = {o for c in cols if c.seut.col_type in ['bs', 'lod'] for o in c.objects if not o.seut.linked}
+        meshes = {base(o.name): o for o in main if o.type == 'MESH'}
         orientations = get_orientations()
 
         def depth(obj):
@@ -370,6 +460,13 @@ class SEUT_OT_QuickTools_MatchStages(Operator):
                 continue
 
             if obj.type != 'MESH' or not obj.data.vertices:
+                continue
+
+            # Highlight meshes are tiny, so they are placed by their Main namesake and not by shape
+            source = meshes.get(base(obj.name))
+            if '_section' in obj.name and source is not None and source != obj:
+                if place_like(obj, source, current, parent):
+                    moved += 1
                 continue
 
             step = max(1, len(obj.data.vertices) // 500)
@@ -408,12 +505,80 @@ class SEUT_OT_QuickTools_MatchStages(Operator):
             elif best < 0.6:
                 unsure.append(obj.name)
 
-        for name in unsure:
-            print(f"SEUT: Not enough in common with Main to align {name}")
-
+        empty_subparts = sorted({o.name for o in main if o.type == 'EMPTY' and o.get('file') and o.seut.linkedScene is None})
+        if empty_subparts:
+            log_warning(self, context, f"These subparts have no scene, so Main lacks their shape: {', '.join(empty_subparts)}.",
+                "Import each subpart into its own scene with type Subpart, press Update Subparts, then match again.")
+        if unsure:
+            log_warning(self, context, f"{len(unsure)} meshes were left as they are, too little in common with Main: {', '.join(sorted(unsure))}.",
+                "Check that Main shows all subparts (Update Subparts), or place these by hand.")
         mirrored = [o.name for o in main if o.parent is None and o.type == 'MESH' and get_world_matrix(o).determinant() < 0]
         if mirrored:
-            self.report({'WARNING'}, f"Aligned {turned} meshes and {moved} empties. Note: {mirrored[0]} is mirrored (negative scale)")
+            log_warning(self, context, f"{mirrored[0]} in Main is mirrored (negative scale).", "Set its scale back to positive values.")
+        log_success(self, context, f"Match Hidden Stages To Main aligned {turned} meshes by shape and placed {moved} objects by name.")
+
+        return {'FINISHED'}
+
+
+class SEUT_OT_QuickTools_RevertScale(Operator):
+    """Puts every model back to the size it had before the first Smart Scale or Apply Scale"""
+    bl_idname = "quicktools.revert_scale"
+    bl_label = "Revert Scale"
+    bl_options = {'REGISTER', 'UNDO'}
+
+
+    @classmethod
+    def poll(cls, context):
+        return STATE in bpy.data.texts
+
+
+    def execute(self, context):
+        state = load_state()
+        current = context.window.scene
+        scenes = [bpy.data.scenes[name] for name in state['scenes'] if name in bpy.data.scenes]
+        curves, unknown, old_meshes = set(), [], []
+
+        for scene in scenes:
+            for obj in [o for o in scene.objects if not o.seut.linked and PREVIEW not in o]:
+                original = state['objects'].get(obj.name)
+                if original is None:
+                    unknown.append(obj.name)
+                    continue
+                obj.matrix_basis = unflatten(original['basis'])
+                obj.matrix_parent_inverse = unflatten(original['inverse'])
+                backup = bpy.data.meshes.get(original['mesh']) if original['mesh'] else None
+                if backup is not None:
+                    old_meshes.append(obj.data)
+                    obj.data = backup
+                    backup.use_fake_user = False
+                    original['mesh'] = None
+                if obj.parent is None:
+                    scale_keyframes(obj, 1 / state['keys'], curves)
+
+            values = state['scenes'][scene.name]
+            scene.seut.bBox_X, scene.seut.bBox_Y, scene.seut.bBox_Z = values['box']
+
+            for col in [c for c in scene.collection.children_recursive if c.name in state['hkt']]:
+                clear_preview(col)
+                col.seut.hkt_file = state['hkt'][col.name]
+                col.seut.hkt_size = (0, 0, 0)
+
+        for mesh in set(old_meshes):
+            if mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+
+        for scene in scenes:
+            context.window.scene = scene
+            scene.seut.gridScale = state['scenes'][scene.name]['grid']
+            if scene.seut.linkSubpartInstances:
+                update_subparts(self, context, scene)
+        context.window.scene = current
+
+        bpy.data.texts.remove(bpy.data.texts[STATE])
+
+        if unknown:
+            log_warning(self, context, f"Reverted, but these were added after the first resize and kept their size: {', '.join(sorted(set(unknown)))}.",
+                "Resize them by hand if needed.")
         else:
-            self.report({'INFO'}, f"Aligned {turned} meshes and {moved} empties, {len(unsure)} too different to judge")
+            log_success(self, context, "Revert Scale succeeded: the models have their original size again.")
         return {'FINISHED'}

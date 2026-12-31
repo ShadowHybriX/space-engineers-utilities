@@ -2,6 +2,14 @@ Relevant Milestone: [SEUT 1.2.2](https://github.com/enenra/space-engineers-utili
 
 # Changelog
 
+* Fixed: Icon Render produced a blank image; icons are now rendered in full colour and the blue overlay is removed. (Alpha 4)
+* Added: Quick Tools and Update Subparts report success, warnings and errors with how to fix them to SEUT Notifications and the log. (Alpha 4)
+* Added: Revert Scale returns the models to their size before the first resize. (Alpha 4)
+* Fixed: Match Hidden Stages To Main places detector section meshes by their Main namesake, so they no longer float. (Alpha 4)
+* Fixed: Long messages are wrapped by their measured width and the interface scale. (#348) (Alpha 4)
+* Fixed: The GitHub update check gives up after 5 seconds per request instead of hanging Blender. (Alpha 4)
+* Changed: Smart Scale has Large to Small and Small to Large one-click buttons, and Custom to Large and Custom to Small with sizes in metres. (Alpha 4)
+* Changed: Smart Scale shows the current block in metres, takes X, Y and Z with tooltips. (Alpha 4)
 * Changed: Smart Scale is one button that shows the Main model size and takes the new block size in metres. (Alpha 4)
 * Fixed: Export could skip subpart empties while removing their copies. (Alpha 4)
 * Fixed: Export names materials that failed to load instead of a NoneType error. (partly #426) (Alpha 4)

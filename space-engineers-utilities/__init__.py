@@ -16,7 +16,7 @@ bl_info = {
     "description": "This addon offers various utilities to make creating assets for Space Engineers easier.",
     "author": "enenra, Stollie",
     "version": (1, 2, 2),
-    "dev_version": 4,
+    "dev_version": 5,
     "dev_tag": "alpha",
     "blender": (5, 0, 0),
     "location": "View3D > Tools",
@@ -175,7 +175,8 @@ from .quicktools.seut_quicktools_collision     import (SEUT_OT_QuickTools_HKT_Sh
                                                     SEUT_OT_QuickTools_HKT_Rescale)
 from .quicktools.seut_quicktools_scale         import (SEUT_OT_QuickTools_SmartScale,
                                                     SEUT_OT_QuickTools_ApplyScale,
-                                                    SEUT_OT_QuickTools_MatchStages)
+                                                    SEUT_OT_QuickTools_MatchStages,
+                                                    SEUT_OT_QuickTools_RevertScale)
 
 classes = (
     SEUT_AddonPreferences,
@@ -313,6 +314,7 @@ classes = (
     SEUT_OT_QuickTools_HKT_Hide,
     SEUT_OT_QuickTools_HKT_Rescale,
     SEUT_OT_QuickTools_MatchStages,
+    SEUT_OT_QuickTools_RevertScale,
     SEUT_OT_QuickTools_SmartScale,
     SEUT_OT_QuickTools_ApplyScale,
 )

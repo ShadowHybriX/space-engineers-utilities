@@ -11,6 +11,7 @@ log = io.StringIO()
 previous_message = ""
 
 errors = {
+    'E057': "{variable_1} How to fix: {variable_2}",
     'E001': "Import error. Imported object not found.",
     'E002': "Collection {variable_1} not found, excluded from view layer or empty. Action not possible.",
     'E003': "{variable_1} path '{variable_2}' doesn't exist.",
@@ -70,6 +71,7 @@ errors = {
 }
 
 warnings = {
+    'W022': "{variable_1} How to fix: {variable_2}",
     'W001': "Subpart scene '{variable_1}' does not have the same grid size export settings as the scene of the subpart empty ('{variable_2}') it is referenced in. This may cause the subpart to display in an unintended size ingame.",
     'W002': "Object '{variable_1}' has a lot of its UV-Vertices located at (0,0) - this might result in bad shading of the object ingame.",
     'W003': "Could not remove unused material slots for object '{variable_1}'.",
@@ -94,6 +96,7 @@ warnings = {
 }
 
 infos = {
+    'I024': "{variable_1}",
     'I001': "Successfully exported log to '{variable_1}'.",
     'I002': "Successfully converted '{variable_1}'-texture of material '{variable_2}' to DDS.",
     'I003': "All textures are up to date.",

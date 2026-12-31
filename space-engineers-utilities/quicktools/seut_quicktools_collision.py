@@ -7,6 +7,7 @@ from mathutils              import Matrix
 from bpy.types              import Operator
 
 from .seut_hkt_core         import scale_hkt, preview_hulls
+from .seut_quicktools_log   import log_success, log_error
 
 
 PREVIEW = 'seut_hkt_preview'
@@ -160,7 +161,8 @@ class SEUT_OT_QuickTools_HKT_Show(Operator):
             show_preview(col, data)
             col.seut.hkt_size = get_size(preview_hulls(data))
         except (OSError, ValueError) as error:
-            self.report({'ERROR'}, str(error))
+            log_error(self, context, f"Collision file failed: {error}.",
+                "Save the .blend file and check that the external HKT exists and only has box or convex hull shapes.")
             return {'CANCELLED'}
 
         return {'FINISHED'}
@@ -198,8 +200,9 @@ class SEUT_OT_QuickTools_HKT_Rescale(Operator):
             target = rescale_collection_hkt(col, factor)
             show_preview(col, read_scaled_hkt(col, factor))
         except (OSError, ValueError) as error:
-            self.report({'ERROR'}, str(error))
+            log_error(self, context, f"Collision file failed: {error}.",
+                "Save the .blend file and check that the external HKT exists and only has box or convex hull shapes.")
             return {'CANCELLED'}
 
-        self.report({'INFO'}, f"Collision now uses {target}")
+        log_success(self, context, f"Rescale HKT succeeded, the collision now uses {target}.")
         return {'FINISHED'}

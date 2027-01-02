@@ -2,6 +2,7 @@ Relevant Milestone: [SEUT 1.2.2](https://github.com/enenra/space-engineers-utili
 
 # Changelog
 
+* Fixed: Installing an update over a running add-on failed with an ImportError. (Alpha 4)
 * Added: Import Block from SBC imports model, build stages, LODs and collision of a block picked from a CubeBlocks file. (#408) (Alpha 4)
 * Added: Render Skybox writes six faces and a DDS cubemap of the scene. (#382) (Alpha 4)
 * Added: ModExtensions vector empties are written into the block definition. (#330) (Alpha 4)

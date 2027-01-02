@@ -27,7 +27,13 @@ bl_info = {
     "category": "Modding"
 }
 
+import sys
 import bpy
+
+# Installing a new version over a running one reloads only this file. Forget the other modules,
+# so that they are read from disk again instead of being taken from the old version
+for _module in [name for name in sys.modules if name.startswith(__name__ + '.')]:
+    del sys.modules[_module]
 
 from bpy.app.handlers   import persistent
 from bpy.props          import PointerProperty

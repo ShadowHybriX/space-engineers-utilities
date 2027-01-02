@@ -512,6 +512,7 @@ class SEUT_PT_Panel_Import(Panel):
         row.prop(data.seut, 'use_alt_importer', text="", icon='KEY_OPTION')
 
         layout.operator('scene.import_complete', icon='IMPORT')
+        layout.operator('scene.import_from_sbc', icon='FILE_3D')
 
         box = layout.box()
         box.label(text='Options', icon='SETTINGS')

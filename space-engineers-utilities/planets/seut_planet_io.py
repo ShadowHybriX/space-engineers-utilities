@@ -631,7 +631,7 @@ def bake_planet_map(context: bpy.types.Context):
     scene.render.engine = engine
 
     if 'overlays' in collections and len(collections['overlays']) > 0:
-        for obj in collections['overlays'][0].objects:
+        for obj in list(collections['overlays'][0].objects):
             if obj.type == 'MESH' and obj not in overlay_objects:
                 bpy.data.objects.remove(obj)
 

@@ -14,6 +14,7 @@ from bpy_extras.io_utils                    import axis_conversion, ExportHelper
 from ..importing.seut_ot_import             import import_fbx
 from ..materials.seut_ot_remap_materials    import remap_materials
 from ..utils.seut_tool_utils                import get_tool_dir
+from .seut_block_extras         import is_data_empty
 from ..seut_collections                     import get_collections, get_rev_ref_cols
 from ..seut_utils                           import *
 from ..seut_errors                          import seut_report, get_abs_path
@@ -381,7 +382,7 @@ def export_fbx(self, context, collection, path_override = None) -> str:
             revert_mat_after_export(self, context, mat)
 
     # Relink all subparts to empties
-    for empty in collection.objects:
+    for empty in list(collection.objects):
         if empty is not None and empty.type == 'EMPTY':
 
             if scene.seut.linkSubpartInstances:
@@ -465,7 +466,7 @@ def prepare_mat_for_export(self, context, material):
             return
 
         # If the material has a local version: Remap library to local if local has asset, else remap local to linked.
-        for mat in bpy.data.materials:
+        for mat in list(bpy.data.materials):
             if mat.name == material.name and mat.library is None:
                 if mat.asset_data is not None:
                     material.user_remap(mat)
@@ -609,7 +610,7 @@ def export_collection(self, context, collection):
         temp_scn.seut.subtypeId = current_scn.name + "_tmp"
         collections = get_collections(temp_scn)
 
-        for obj in temp_scn.objects:
+        for obj in list(temp_scn.objects):
             bpy.data.objects.remove(obj)
 
         for col in collections[collection.seut.col_type]:
@@ -623,7 +624,7 @@ def export_collection(self, context, collection):
         import_fbx(self, context, filepath)
         remap_materials(self, bpy.context)
 
-        for obj in collections['seut'][0].objects:
+        for obj in list(collections['seut'][0].objects):
             corr_col.objects.link(obj)
             collections['seut'][0].objects.unlink(obj)
 
@@ -631,11 +632,11 @@ def export_collection(self, context, collection):
 
         context.window.scene = current_scn
 
-        for col in bpy.data.collections:
+        for col in list(bpy.data.collections):
             if col.seut.scene == temp_scn:
                 bpy.data.collections.remove(col)
 
-        for obj in bpy.data.objects:
+        for obj in list(bpy.data.objects):
             if obj.users < 1:
                 bpy.data.objects.remove(obj)
 
@@ -818,6 +819,9 @@ class ExportSettings:
 # HARAG: MATRIX_NORMAL = axis_conversion(to_forward=FWD, to_up=UP).to_4x4()
 # HARAG: MATRIX_SCALE_DOWN = Matrix.Scale(0.2, 4) * MATRIX_NORMAL
 def export_to_fbxfile(settings: ExportSettings, scene, filepath, objects, ishavokfbxfile = False, kwargs = None):
+
+    # Empties which only carry SBC data stay out of the model
+    objects = [obj for obj in objects if not is_data_empty(obj)]
     kwargs = {
 
         # Operator settings

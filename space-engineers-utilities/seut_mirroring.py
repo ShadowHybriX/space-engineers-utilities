@@ -200,7 +200,7 @@ def clean_mirroring(self, context):
     tag = ' (' + scene.seut.subtypeId + ')'
 
     # Save empty rotation values to properties, delete children instances, remove empty
-    for obj in scene.objects:
+    for obj in list(scene.objects):
         if obj is not None and obj.type == 'EMPTY' and (obj.name == 'Mirror LeftRight' or obj.name == 'Mirror FrontBack' or obj.name == 'Mirror TopBottom'):
 
             save_rotation(self, context, obj)

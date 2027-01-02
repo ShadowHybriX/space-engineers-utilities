@@ -242,11 +242,11 @@ def clean_mountpoints(self, context):
         save_mountpoint(self, context, bpy.data.collections['Mountpoints' + tag])
 
     # Save empty rotation values to properties, delete children instances, remove empty
-    for obj in scene.objects:
+    for obj in list(scene.objects):
         if obj is not None and obj.type == 'EMPTY':
             if obj.name == 'Mountpoints Front' or obj.name == 'Mountpoints Back' or obj.name == 'Mountpoints Left' or obj.name == 'Mountpoints Right' or obj.name == 'Mountpoints Top' or obj.name == 'Mountpoints Bottom':
 
-                for child in obj.children:
+                for child in list(obj.children):
                     bpy.data.objects.remove(child)
 
                 obj.select_set(state=False, view_layer=context.window.view_layer)

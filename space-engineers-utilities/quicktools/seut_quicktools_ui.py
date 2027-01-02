@@ -81,6 +81,13 @@ class SEUT_PT_Panel_QuickTools(Panel):
 
         if active_object is None or active_object.mode == 'OBJECT':
             box = layout.box()
+            box.label(text="SBC Empties and Skybox", icon='EMPTY_DATA')
+            row = box.row(align=True)
+            row.operator("object.add_data_empty", text="Solar Pivot").kind = 'pivot'
+            row.operator("object.add_data_empty", text="ModExt Vector").kind = 'vector'
+            box.operator("scene.render_skybox", icon='WORLD')
+
+            box = layout.box()
             box.label(text="Scale", icon='FULLSCREEN_ENTER')
             for pair in ((('to_small', 'Large to Small'), ('to_large', 'Small to Large')),
                     (('custom_large', 'Custom to Large'), ('custom_small', 'Custom to Small'))):

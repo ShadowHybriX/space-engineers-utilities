@@ -146,15 +146,15 @@ def link_material(self, context, material_name):
 
         context.object.active_material = bpy.data.materials[material_name]
 
-        for mat in bpy.data.materials:
+        for mat in list(bpy.data.materials):
             if mat is not None and mat.library is not None and mat.users < 1:
                 bpy.data.materials.remove(mat, do_unlink=True)
     
-        for img in bpy.data.images:
+        for img in list(bpy.data.images):
             if img is not None and img.library is not None and img.users < 1:
                 bpy.data.images.remove(img, do_unlink=True)
                 
-        for ng in bpy.data.node_groups:
+        for ng in list(bpy.data.node_groups):
             if ng is not None and ng.library is not None and ng.users < 1:
                 bpy.data.node_groups.remove(ng, do_unlink=True)
 

@@ -178,6 +178,11 @@ class SEUT_AddonPreferences(AddonPreferences):
         options={'PATH_SUPPORTS_BLEND_RELATIVE'},
         update=update_asset_path
     )
+    sdk_path: StringProperty(
+        name="ModSDK OriginalContent",
+        description="Folder with the game's FBX models, used by Import Block from SBC. Found automatically if left empty",
+        subtype='DIR_PATH'
+    )
     game_path: StringProperty(
         name="Game Directory",
         description="This is the path to the directory where Space Engineers is installed",
@@ -290,6 +295,7 @@ class SEUT_AddonPreferences(AddonPreferences):
             row.operator('wm.set_dev_paths', icon='FILEBROWSER')
 
         layout.prop(self, "game_path", expand=True)
+        layout.prop(self, 'sdk_path')
 
         box = layout.box()
         split = box.split(factor=0.55)

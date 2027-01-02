@@ -10,6 +10,7 @@ from bpy.types      import Operator
 
 from .havok.seut_havok_hkt          import convert_fbx_to_fbxi_hkt, convert_fbxi_hkt_to_hkt
 from .seut_mwmbuilder               import mwmbuilder
+from .seut_block_extras                     import apply_block_extras, read_empties
 from .seut_export_utils             import ExportSettings, export_to_fbxfile, create_relative_path
 from .seut_export_utils             import correct_for_export_type, export_collection, get_col_filename, convert_position_to_cell
 from .seut_export_transparent_mat   import export_transparent_mat
@@ -764,6 +765,9 @@ def export_sbc(self, context):
         xml_formatted = lines.replace(lines[start:end], lines_entry)
         xml_formatted = format_entry(xml_formatted)
         target_file = file_to_update
+
+    # Solar pivots and ModExtensions from empties
+    xml_formatted = apply_block_extras(xml_formatted, scene.seut.subtypeId, *read_empties(scene, grid_size))
 
     # Fixing the entries
     xml_formatted = xml_formatted.replace("a_Side", "Side")

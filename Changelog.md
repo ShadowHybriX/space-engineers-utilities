@@ -2,6 +2,11 @@ Relevant Milestone: [SEUT 1.2.2](https://github.com/enenra/space-engineers-utili
 
 # Changelog
 
+* Added: Import Block from SBC imports model, build stages, LODs and collision of a block picked from a CubeBlocks file. (#408) (Alpha 4)
+* Added: Render Skybox writes six faces and a DDS cubemap of the scene. (#382) (Alpha 4)
+* Added: ModExtensions vector empties are written into the block definition. (#330) (Alpha 4)
+* Added: Solar pivot empties are written as Pivots into the block definition. (#399) (Alpha 4)
+* Fixed: Crashes from deleting objects while looping over them. (#428) (Alpha 4)
 * Fixed: Icon Render produced a blank image; icons are now rendered in full colour and the blue overlay is removed. (Alpha 4)
 * Added: Quick Tools and Update Subparts report success, warnings and errors with how to fix them to SEUT Notifications and the log. (Alpha 4)
 * Added: Revert Scale returns the models to their size before the first resize. (Alpha 4)

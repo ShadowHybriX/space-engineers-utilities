@@ -75,7 +75,7 @@ def update_animations_index(self, context):
         if sp.obj.animation_data.action is not sp.action:
             sp.obj.animation_data.action = sp.action
 
-    for obj in bpy.data.objects:
+    for obj in list(bpy.data.objects):
         if obj is not None and obj.type == 'EMPTY' and obj.seut.linked and obj.seut.linkedScene is not None and obj.seut.linkedScene.name in bpy.data.scenes:
             for sp in animation_set.subparts:
                 if sp.obj.seut.linkedScene == obj.seut.linkedScene:

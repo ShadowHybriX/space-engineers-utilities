@@ -100,10 +100,10 @@ def clean_icon_render(self, context):
     tag = ' (' + scene.seut.subtypeId + ')'
 
     # Delete objects
-    for obj in scene.objects:
+    for obj in list(scene.objects):
         if obj is not None and obj.type == 'EMPTY':
             if obj.name == 'Icon Render':
-                for child in obj.children:
+                for child in list(obj.children):
                     if child.data is not None:
                         if child.type == 'CAMERA':
                             clear_selection(context)

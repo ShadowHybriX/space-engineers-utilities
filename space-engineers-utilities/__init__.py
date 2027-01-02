@@ -177,6 +177,9 @@ from .quicktools.seut_quicktools_scale         import (SEUT_OT_QuickTools_SmartS
                                                     SEUT_OT_QuickTools_ApplyScale,
                                                     SEUT_OT_QuickTools_MatchStages,
                                                     SEUT_OT_QuickTools_RevertScale)
+from .export.seut_block_extras                  import SEUT_OT_AddDataEmpty
+from .utils.seut_ot_skybox                      import SEUT_OT_RenderSkybox
+from .importing.seut_ot_import_sbc              import SEUT_OT_ImportFromSBC, SEUT_OT_ImportSBCBlock
 
 classes = (
     SEUT_AddonPreferences,
@@ -315,6 +318,10 @@ classes = (
     SEUT_OT_QuickTools_HKT_Rescale,
     SEUT_OT_QuickTools_MatchStages,
     SEUT_OT_QuickTools_RevertScale,
+    SEUT_OT_AddDataEmpty,
+    SEUT_OT_RenderSkybox,
+    SEUT_OT_ImportFromSBC,
+    SEUT_OT_ImportSBCBlock,
     SEUT_OT_QuickTools_SmartScale,
     SEUT_OT_QuickTools_ApplyScale,
 )

@@ -33,12 +33,12 @@ def convert_structure(self, context):
     context.window.scene = bpy.data.scenes[0]
 
     # Set scene indexes and SubtypeIds
-    for scn in bpy.data.scenes:
+    for scn in list(bpy.data.scenes):
         scn.seut.subtypeId = scn.name
         tag = ' (' + scn.seut.subtypeId + ')'
 
         if 'SEUT' in scn.view_layers:
-            for col in bpy.data.collections:
+            for col in list(bpy.data.collections):
                 if col.seut.scene == scn and not col.seut.col_type == 'seut':
                     bpy.data.collections.remove(col)
 
@@ -64,7 +64,7 @@ def convert_structure(self, context):
         }
         
         # Convert collections created from layers to corresponding SEUT collections
-        for col in scn.collection.children:
+        for col in list(scn.collection.children):
 
             if col.name[:10] != "Collection":
                 continue
@@ -194,8 +194,8 @@ def convert_structure(self, context):
         
         # Clean up mountpoints - cannot convert them
         if 'Mountpoints' + tag in bpy.data.collections:
-            for mp in bpy.data.collections['Mountpoints' + tag].objects:
-                for child in mp.children:
+            for mp in list(bpy.data.collections['Mountpoints' + tag].objects):
+                for child in list(mp.children):
                     bpy.data.objects.remove(child)
                 mp.select_set(state=False, view_layer=context.window.view_layer)
                 bpy.data.objects.remove(mp)
@@ -204,7 +204,7 @@ def convert_structure(self, context):
     context.window.scene = current_scene
 
     # Link up all the subparts for instancing
-    for scn in bpy.data.scenes:
+    for scn in list(bpy.data.scenes):
         collections = get_collections(scn)
 
         for col_type in collections.keys():
@@ -212,14 +212,14 @@ def convert_structure(self, context):
 
                 if col_type in ['bs', 'lod']:
                     for col in collections[col_type]:
-                        for empty in col.objects:
+                        for empty in list(col.objects):
                             if empty.type == 'EMPTY' and 'file' in empty and str(empty['file']) in bpy.data.scenes:
                                 reference = get_subpart_reference(empty, collections)
                                 link_subpart_scene(self, scn, empty, col)
                                 empty['file'] = reference
 
                 elif col_type == 'main':
-                    for empty in collections['main'][0].objects:
+                    for empty in list(collections['main'][0].objects):
                         if empty.type == 'EMPTY' and 'file' in empty and str(empty['file']) in bpy.data.scenes:
                             reference = get_subpart_reference(empty, collections)
                             link_subpart_scene(self, scn, empty, collections['main'][0])
